@@ -45,7 +45,7 @@ Select **Good morning** in TextEdit. Right-click and choose **Services → Trans
 | Speak one language and type another | Select the output under **Translate to**, then open **Settings → More Settings → Dictation → Dictate and Translate to**. To switch back, choose **Dictate Without Translating**. |
 | Translate a long document | Select the passage and choose **Translate Selected Text**. PP translates it in sections. Leave **Use Previous Context in Long Texts** on for continuity. Turn it off for unrelated passages. Closing the card cancels remaining work. |
 
-The cat has short whiskers and a smile while recording original speech. For translated dictation, the cat has long whiskers and smiles only during recording.
+Short whiskers mean original dictation. Long whiskers mean translated dictation. In both modes, the cat smiles only while recording.
 
 ## If something goes wrong
 

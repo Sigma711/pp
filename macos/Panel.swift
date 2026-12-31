@@ -437,10 +437,6 @@ extension NSImage {
                     )
                     p.move(to: point(8.3, 8.5))
                     p.line(to: point(6.6, 9.35))
-                    if !translated && !recording {
-                        p.move(to: point(8.65, 10.75))
-                        p.line(to: point(6.5, 11.45))
-                    }
                 }
                 let eye = NSBezierPath()
                 eye.move(to: point(1.65, 9.35))
@@ -455,23 +451,21 @@ extension NSImage {
                     cg.fillEllipse(in: CGRect(x: point(3.4, 0).x - 0.8, y: 8.88, width: 0.92, height: 0.92))
                     cg.restoreGState()
                 }
-                if translated || recording {
-                    let reach: CGFloat = translated ? 11.95 : 10.48
-                    stroke(0.84) { p in
-                        p.move(to: point(5.85, 11.65))
-                        p.curve(
-                            to: point(reach - 0.2, 10.15), controlPoint1: point(7.55, 10.85),
-                            controlPoint2: point(reach - 1.65, 10.25))
-                        p.move(to: point(5.6, 12.83))
-                        p.curve(
-                            to: point(reach, 12.93), controlPoint1: point(7.2, 12.55),
-                            controlPoint2: point(reach - 1.5, 12.6))
-                        p.move(to: point(5.25, 14))
-                        p.curve(
-                            to: point(reach - 0.95, translated ? 15.95 : 15.35),
-                            controlPoint1: point(7, 14.1),
-                            controlPoint2: point(reach - 2.05, translated ? 15.05 : 14.65))
-                    }
+                let reach: CGFloat = translated ? 11.95 : 10.48
+                stroke(0.84) { p in
+                    p.move(to: point(5.85, 11.65))
+                    p.curve(
+                        to: point(reach - 0.2, 10.15), controlPoint1: point(7.55, 10.85),
+                        controlPoint2: point(reach - 1.65, 10.25))
+                    p.move(to: point(5.6, 12.83))
+                    p.curve(
+                        to: point(reach, 12.93), controlPoint1: point(7.2, 12.55),
+                        controlPoint2: point(reach - 1.5, 12.6))
+                    p.move(to: point(5.25, 14))
+                    p.curve(
+                        to: point(reach - 0.95, translated ? 15.95 : 15.35),
+                        controlPoint1: point(7, 14.1),
+                        controlPoint2: point(reach - 2.05, translated ? 15.05 : 14.65))
                 }
                 if recording {
                     stroke(1.05) { p in

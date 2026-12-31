@@ -55,4 +55,4 @@ Use a disposable macOS account for stateful tests. Record the OS, keyboard type 
 | Select two paragraphs in TextEdit, use Services and then the custom shortcut | The full selection translates. The previous clipboard value is unchanged. |
 | Pin a pending result, translate again and choose Close All Translations | Both cards close and late results stay hidden. |
 | Turn automatic checks off, then on | The frequency picker hides, then returns. Downloading and restarting remain separate decisions. |
-| Test both dictation modes before, during and after recording | Only recording cats smile. The translated mode keeps its long whiskers. |
+| Test both dictation modes before, during and after recording | Original dictation keeps short whiskers and translated dictation keeps long whiskers. Only the mouth changes when recording starts or stops. |

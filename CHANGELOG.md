@@ -8,6 +8,7 @@ PP is a Rust menu bar app for Apple silicon Macs running macOS 27 or later. Carg
 - Process long documents locally with optional within-document context.
 - Dictate with F5, insert the transcript by default or choose a translation target.
 - Choose English, Simplified Chinese, Traditional Chinese, Spanish or French independently of dictation and translation.
+- Open Accessibility settings from the menu and reconnect automatically after approval within two minutes.
 - Manage launch at login, optional microphone-key mapping and removal from the menu bar.
 
 ### Distribution

@@ -84,6 +84,18 @@ fn denied_permission() -> Option<Permission> {
         .find(|&permission| audio::permission(permission) != PermissionStatus::Granted)
 }
 
+/// A newly denied request ends quietly. Only a subsequent menu click opens Settings.
+pub fn blocked_section() -> Option<&'static str> {
+    let missing = denied_permission()?;
+    if audio::permission(missing) != PermissionStatus::Denied {
+        return None;
+    }
+    Some(match missing {
+        Permission::Microphone => "Privacy_Microphone",
+        Permission::Speech => "Privacy_SpeechRecognition",
+    })
+}
+
 fn continue_authorization() {
     match denied_permission() {
         Some(permission) if audio::permission(permission) == PermissionStatus::Pending => {
@@ -310,6 +322,21 @@ use tests::{audio, later};
 mod tests {
     use super::*;
     use std::collections::VecDeque;
+
+    #[test]
+    fn only_previously_denied_permissions_route_to_settings() {
+        use PermissionStatus::*;
+        for (statuses, expected) in [
+            ([Pending, Denied], None),
+            ([Denied, Pending], Some("Privacy_Microphone")),
+            ([Granted, Denied], Some("Privacy_SpeechRecognition")),
+            ([Granted, Granted], None),
+        ] {
+            PERMISSIONS.set(statuses);
+            assert_eq!(blocked_section(), expected);
+        }
+        assert!(EVENTS.with_borrow(|events| events.is_empty()));
+    }
 
     type Scheduled = (u64, Box<dyn FnOnce()>);
 

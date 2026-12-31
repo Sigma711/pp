@@ -24,7 +24,7 @@ thread_local! {static STATE:RefCell<State>=RefCell::default();}
 fn busy() -> bool {
     STATE.with_borrow(|s| s.dictation.is_some())
 }
-fn connect() -> bool {
+pub(crate) fn connect() -> bool {
     let installed = access::install(toggle, search);
     if busy() {
         access::set_lookup_enabled(false)
@@ -84,8 +84,8 @@ pub fn handle(command: &str) {
         "connect" => {
             connect();
         }
-        "access" => access::request_permission(),
-        "authorize" => voice::authorize(finish),
+        "access" => crate::permissions::accessibility(),
+        "authorize" => crate::permissions::audio(finish),
         "map" => {
             if call(
                 "confirm",

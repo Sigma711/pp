@@ -3,6 +3,7 @@ mod app;
 mod chunk;
 mod lifecycle;
 mod menu;
+mod permissions;
 mod platform;
 mod translate;
 mod voice;

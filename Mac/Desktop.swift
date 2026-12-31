@@ -196,6 +196,10 @@ public func call(
     case "hide": desktop?.hide()
     case "validateMenu": return duplicate(Desktop.validateMenu(key) ? "1" : "0")
     case "menu": desktop?.updateMenu(key)
+    case "privacy":
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?" + key)
+        else { return nil }
+        return duplicate(NSWorkspace.shared.open(url) ? "1" : "0")
     case "confirm":
         let alert = NSAlert()
         alert.messageText = key

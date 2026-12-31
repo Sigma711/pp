@@ -33,8 +33,8 @@ The first build downloads a 1.35 GB quantized translation model and the arm64 ru
 
 ## Use PP
 
-- **Look Up** — Click the cat in the menu bar, choose **Allow Accessibility Access…**, grant Accessibility access and reopen the menu. Invoke macOS Look Up in a supported app. Selecting text alone does nothing.
-- **Dictation** — Choose **Allow Microphone & Speech Recognition…** to request access. Focus a text field and tap F5 to start and again to stop. The menu bar shows recording status. Cancel from the menu. Recording stops after 60 seconds.
+- **Look Up** — Click the cat and choose **Allow Accessibility Access…** to open **System Settings → Privacy & Security → Accessibility**. Turn on PP. If it is missing, use **+** to select PP.app. PP checks for approval for two minutes and reconnects automatically. If you approve later, click the cat to retry. Invoke macOS Look Up in a supported app. Selecting text alone does nothing.
+- **Dictation** — Choose **Allow Microphone & Speech Recognition…** to request access. If you previously denied a permission, choose the same command to open its privacy settings. Focus a text field and tap F5 to start and again to stop. The menu bar shows recording status. Cancel from the menu. Recording stops after 60 seconds.
 - **Translation** — Choose a target under **Translate to**. Enable **Dictate and Translate to** to translate dictation. The translation menu lists 102 language and script options. The default translation target is Chinese and the default dictation locale is zh-CN. Speech recognition depends on local macOS language support.
 - **Keyboard** — Some Macs route the microphone key to system dictation. The optional mapping changes Voice Command to F5 on connected keyboards until PP exits. PP records its own mapping for recovery after a crash. Avoid concurrent remapping tools.
 - **Login and removal** — Toggle **Open at Login** and approve it in System Settings if requested. Choose **Uninstall PP** and confirm to unregister the login item, restore owned mappings, move the running app to Trash and clear preferences. Other builds and the source checkout remain intact.

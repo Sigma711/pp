@@ -21,6 +21,8 @@ Use a disposable macOS account for stateful tests. Record the OS, keyboard type 
 | Action | Expected result |
 | --- | --- |
 | Start without permissions, select text, then press F5 | No permission dialog or dictation window. A short error is allowed. |
+| Choose Allow Accessibility Access and enable PP within two minutes | Settings opens on Accessibility. F5 and Look Up reconnect without reopening the menu. |
+| Deny microphone or speech access | No automatic settings redirect. Choose the permission command again to open the blocked privacy pane. |
 | Trigger Look Up in TextEdit and Safari via Force Click, three-finger tap and context menu | One PP result where supported. Unrelated popovers stay open. |
 | Dictate, change the insertion point, then stop | No write to a changed target. Recover the result from the menu. |
 | Test Fn, Shift+F5 and a held F5 | No unexpected toggle or repeated recording. |

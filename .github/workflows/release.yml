@@ -31,9 +31,13 @@ jobs:
           persist-credentials: false
       - name: Verify release identity
         run: |
-          test "$VERIFIED_COMMIT" = "$GITHUB_SHA"
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$VERIFIED_COMMIT"
+          git merge-base --is-ancestor "$VERIFIED_COMMIT" "$GITHUB_SHA"
+          git diff --exit-code "$VERIFIED_COMMIT" "$GITHUB_SHA" -- . ':(exclude).github/workflows'
+          git switch --detach "$VERIFIED_COMMIT"
           test "$TAG" = "v$(plutil -extract CFBundleShortVersionString raw Info.plist)"
-          test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$GITHUB_SHA"
           ./scripts/release-notes.sh "$TAG" > "$RUNNER_TEMP/notes.md"
       - name: Test and package
         run: |
@@ -43,9 +47,15 @@ jobs:
           cargo fetch --locked
           CARGO_NET_OFFLINE=true make smoke
           ./package.sh
-      - uses: oras-project/setup-oras@22ce207df3b08e061f537244349aac6ae1d214f6
-        with:
-          version: 1.5.0
+      - name: Install the verified ORAS binary
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o oras.tar.gz https://github.com/oras-project/oras/releases/download/v1.5.0/oras_1.5.0_darwin_arm64.tar.gz
+          echo 'a863b01fcd45366c9eb203a4a3665675d23201ea50c86c180cfcd66c25d00360  oras.tar.gz' | shasum -a 256 -c -
+          mkdir oras-bin
+          tar -xzf oras.tar.gz -C oras-bin oras
+          echo "$RUNNER_TEMP/oras-bin" >> "$GITHUB_PATH"
       - name: Publish versioned artifacts
         working-directory: dist/release
         env:
@@ -60,7 +70,7 @@ jobs:
           trap 'oras logout ghcr.io' EXIT
           oras push "$ref" --artifact-type application/vnd.pp.macos.v1 \
             --annotation "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-            --annotation "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --annotation "org.opencontainers.image.revision=$VERIFIED_COMMIT" \
             --annotation "org.opencontainers.image.version=$TAG" \
             --annotation "org.opencontainers.image.title=PP for macOS arm64" \
             "$archive:application/zip" "$image:application/x-apple-diskimage" SHA256SUMS:text/plain

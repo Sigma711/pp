@@ -1,4 +1,4 @@
-.PHONY: build engine test verify format
+.PHONY: build engine test smoke verify format
 
 build: engine
 	cargo fetch --locked
@@ -10,9 +10,11 @@ engine:
 test:
 	bash tests/run.sh
 
-verify: test build
+smoke: test build
 	for lang in en zh-Hans zh-Hant es fr; do dist/PP.app/Contents/MacOS/PP --test-menu -interfaceLanguage "$$lang" || exit 1; done
 	dist/PP.app/Contents/MacOS/PP --self-test
+
+verify: smoke
 	dist/PP.app/Contents/MacOS/PP --test-document tests/integration/passage.txt
 
 format:

@@ -24,7 +24,8 @@ PP masks detected URLs, email addresses and code spans. It splits the result at 
 ## Automated checks
 
 - `make test` runs Rust formatting, Clippy, worker and dictation tests, Swift type checking, F5 routing, lifecycle fixtures, locale resources and offscreen AppKit layout tests. It does not require a model or change login items.
-- `make verify` adds an ad hoc signed bundle build, menu decoding checks for all five interface languages and three short translation samples plus a five-section document with context enabled and disabled. The self-test does not start the event tap or microphone.
+- `make smoke` adds an ad hoc signed bundle build, menu decoding checks for all five interface languages and three short translation samples.
+- `make verify` also translates a five-section document with context enabled and disabled. The self-test does not start the event tap or microphone.
 - `make format` applies rustfmt and swift-format.
 
 ## Distribution
@@ -33,7 +34,7 @@ Run `./package.sh` after `make verify`. It verifies the signature, mounts the DM
 
 With registry access, run `oras pull ghcr.io/sigma711/pp:v0.1.0` to retrieve both installers and SHA256SUMS from GitHub Packages. Run `shasum -a 256 -c SHA256SUMS` in the download directory containing both files.
 
-For each release, add a version heading to [the changelog](../CHANGELOG.md) and list only that version’s New features, Improvements and Bug fixes. Use an explicit empty entry when a category has no changes. Run `./scripts/release-notes.sh v0.1.0` with the intended tag to preview the exact notes. Update the direct download link in README.md. The [release workflow](../.github/workflows/release.yml) runs manually on main. It checks that the annotated version tag points to the checked-out commit, runs verification and packages once. It pushes the files to GHCR, compares the registry manifest with the archive digest and attaches the same files to GitHub Releases.
+For each release, add a version heading to [the changelog](../CHANGELOG.md) and list only that version’s New features, Improvements and Bug fixes. Use an explicit empty entry when a category has no changes. Run `./scripts/release-notes.sh v0.1.0` with the intended tag to preview the exact notes. Update the direct download link in README.md. The [release workflow](../.github/workflows/release.yml) runs manually on main. Run `make verify` on a physical Apple silicon Mac first. Enter the tested commit from `git rev-parse HEAD` as `verified_commit`. The workflow requires that commit, the version tag and main to match. It repeats `make smoke` and packages once. Hosted runners can exceed the 90-second limit per section during long translations. It pushes the files to GHCR, compares the registry manifest with the archive digest and attaches the same files to GitHub Releases.
 
 ## Before a release
 

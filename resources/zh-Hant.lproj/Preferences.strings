@@ -11,3 +11,7 @@
 "Target for %@" = "%@的目標語言";
 "Remove language" = "移除此語言設定";
 "More Settings" = "更多設定";
+"Appearance" = "外觀";
+"Follow System" = "跟隨系統";
+"Light" = "淺色";
+"Dark" = "深色";

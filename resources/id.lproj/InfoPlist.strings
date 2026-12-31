@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "PP merekam audio hanya saat Anda mendikte dan melepas akses mikrofon saat dikte berakhir.";
+"NSSpeechRecognitionUsageDescription" = "PP menggunakan model bahasa di perangkat ini untuk mengubah ucapan Anda menjadi teks.";

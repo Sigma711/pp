@@ -1,7 +1,6 @@
 use super::{
     ax::{self, Cf, cf_string},
-    frontmost_pid, main_queue, main_thread, message, next_sequence, secure_input, sys, trusted,
-    with_hooks,
+    frontmost_pid, main_queue, message, next_sequence, secure_input, sys, trusted, with_hooks,
 };
 use std::{
     collections::VecDeque,
@@ -13,6 +12,8 @@ use std::{
 const POPOVER: &str = "AXPopover";
 const DICTIONARY_BUTTON: &str = "lookup.ui.open.dictionary";
 
+// Newly activated hosts can reject AX subscriptions while starting up.
+const ATTACH_DELAYS_MS: [u64; 4] = [100, 250, 500, 1000];
 const DELAYS_MS: &[i64] = &[150, 200, 400, 600];
 
 struct Pending {
@@ -24,6 +25,7 @@ struct Pending {
 pub(super) struct Lookup {
     _workspace: WorkspaceObserver,
     observation: Option<Observation>,
+    attachment: usize,
     pending: Option<Pending>,
     handled: Option<Cf>,
 }
@@ -33,6 +35,7 @@ impl Lookup {
         Some(Self {
             _workspace: WorkspaceObserver::attach()?,
             observation: None,
+            attachment: 0,
             pending: None,
             handled: None,
         })
@@ -40,13 +43,38 @@ impl Lookup {
 
     pub(super) fn observe_frontmost(&mut self) {
         let pid = frontmost_pid().filter(|pid| trusted() && *pid as u32 != std::process::id());
+        self.attachment = next_sequence();
         if self.observation.as_ref().map(|observation| observation.pid) == pid {
             return;
         }
         self.observation = None;
         self.pending = None;
         self.handled = None;
-        self.observation = pid.and_then(Observation::attach);
+        if let Some(pid) = pid {
+            self.attach(pid, 0);
+        }
+    }
+
+    fn attach(&mut self, pid: sys::Pid, attempt: usize) {
+        self.observation = Observation::attach(pid);
+        if self.observation.is_some() {
+            return;
+        }
+        let Some(&delay) = ATTACH_DELAYS_MS.get(attempt) else {
+            return;
+        };
+        let generation = self.attachment;
+        crate::platform::later(delay, move || {
+            with_hooks(|slot| {
+                if let Some(lookup) = slot.as_mut().and_then(|hooks| hooks.lookup.as_mut())
+                    && lookup.attachment == generation
+                    && trusted()
+                    && frontmost_pid() == Some(pid)
+                {
+                    lookup.attach(pid, attempt + 1);
+                }
+            });
+        });
     }
 
     fn popover_appeared(&mut self, element: Cf) {
@@ -394,11 +422,8 @@ fn case_insensitive_equal(left: &str, right: &str) -> bool {
 
 unsafe extern "C" fn activated(_: sys::Ref, _: sys::Ref, _: sys::Ref) {
     let _ = catch_unwind(AssertUnwindSafe(|| {
-        if main_thread() {
-            observe_frontmost(ptr::null_mut());
-        } else {
-            unsafe { sys::dispatch_async_f(main_queue(), ptr::null_mut(), observe_frontmost) };
-        }
+        // Defer past activation so the host can finish registering its AX server.
+        unsafe { sys::dispatch_async_f(main_queue(), ptr::null_mut(), observe_frontmost) };
     }));
 }
 

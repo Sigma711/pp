@@ -58,7 +58,7 @@ final class Shortcut {
 
     var label: String {
         guard let binding else { return "" }
-        return hotKey == nil ? T("%@ (unavailable)", binding.label) : binding.label
+        return hotKey == nil ? localizedText("%@ (unavailable)", binding.label) : binding.label
     }
 
     func start(send: @escaping (String) -> Void) {
@@ -139,9 +139,9 @@ final class Shortcut {
     func record() {
         guard recorder == nil else { return }
         let alert = NSAlert()
-        alert.messageText = T("Record a translation shortcut")
-        alert.informativeText = T("Press a key with ⌃, ⌥ or ⌘. F5 is reserved for dictation.")
-        alert.addButton(withTitle: T("Cancel")).keyEquivalent = "\u{1b}"
+        alert.messageText = localizedText("Record a translation shortcut")
+        alert.informativeText = localizedText("Press a key with ⌃, ⌥ or ⌘. F5 is reserved for dictation.")
+        alert.addButton(withTitle: localizedText("Cancel")).keyEquivalent = "\u{1b}"
         recorder = alert.window
         var changed = false
         let monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -157,7 +157,7 @@ final class Shortcut {
                 return nil
             }
             guard self.register(key) else {
-                alert.messageText = T("Shortcut unavailable. Try another.")
+                alert.messageText = localizedText("Shortcut unavailable. Try another.")
                 alert.layout()
                 return nil
             }

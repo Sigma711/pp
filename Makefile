@@ -11,7 +11,7 @@ test:
 	bash tests/run.sh
 
 smoke: test build
-	for lang in en zh-Hans zh-Hant es fr; do dist/PP.app/Contents/MacOS/PP --test-menu -interfaceLanguage "$$lang" || exit 1; done
+	for strings in resources/*.lproj; do lang=$${strings##*/}; lang=$${lang%.lproj}; dist/PP.app/Contents/MacOS/PP --test-menu -interfaceLanguage "$$lang" || exit 1; done
 	dist/PP.app/Contents/MacOS/PP --self-test
 
 verify: smoke

@@ -1,0 +1,17 @@
+"Translation Rules" = "Правила перевода";
+"Any language" = "Любой язык";
+"Add source language" = "Добавить исходный язык";
+"Specific languages take priority. Chinese includes Simplified and Traditional." = "Правила для отдельных языков имеют приоритет. Китайский включает упрощённое и традиционное письмо.";
+"Record Shortcut…" = "Записать сочетание клавиш…";
+"Clear shortcut" = "Удалить сочетание клавиш";
+"General" = "Основные";
+"Check automatically" = "Проверять автоматически";
+"Frequency" = "Частота проверки";
+"Updates" = "Обновления";
+"Target for %@" = "Язык перевода для «%@»";
+"Remove language" = "Удалить язык";
+"More Settings" = "Другие настройки";
+"Appearance" = "Оформление";
+"Follow System" = "Как в системе";
+"Light" = "Светлое";
+"Dark" = "Тёмное";

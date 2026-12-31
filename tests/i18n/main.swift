@@ -25,3 +25,8 @@ for name in ["Localizable", "Errors", "Updates", "Preferences", "Shortcut", "Ser
     }
     print("Verified \(base.count) \(name) entries in \(I18n.supported.count) locales")
 }
+
+precondition(I18n.preferredLanguage(["ms-MY", "en"]) == "id")
+precondition(I18n.preferredLanguage(["id-ID", "en"]) == "id")
+precondition(I18n.preferredLanguage(["de-DE", "ms-MY"]) == "de")
+precondition(I18n.supported.count == 13 && !I18n.supported.contains("ms"))

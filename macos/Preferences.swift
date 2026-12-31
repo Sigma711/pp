@@ -1,6 +1,24 @@
 import AppKit
 import SwiftUI
 
+enum AppAppearance: String {
+    case system, light, dark
+
+    static let key = "appAppearance"
+
+    static var current: Self {
+        Self(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .system
+    }
+
+    @MainActor func apply() {
+        switch self {
+        case .system: NSApp.appearance = nil
+        case .light: NSApp.appearance = NSAppearance(named: .aqua)
+        case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
+        }
+    }
+}
+
 private struct PreferencesInfo: Decodable {
     struct Language: Decodable {
         let code, name: String
@@ -24,7 +42,13 @@ private struct PreferencesInfo: Decodable {
     private var window: NSWindow?
     private var host: NSHostingController<PreferencesView>?
 
-    func update(_ json: String, mode: String, send: @escaping (String) -> Void) {
+    func update(
+        _ json: String, mode: String,
+        present: @MainActor (NSWindow) -> Void = {
+            NSApp.activate()
+            $0.makeKeyAndOrderFront(nil)
+        }, send: @escaping (String) -> Void
+    ) {
         guard mode == "show" || window?.isVisible == true,
             let info = try? JSONDecoder().decode(PreferencesInfo.self, from: Data(json.utf8))
         else { return }
@@ -40,17 +64,16 @@ private struct PreferencesInfo: Decodable {
             panel.center()
             window = panel
         }
-        window?.title = T("Settings")
-        if mode == "show" {
-            NSApp.activate()
-            window?.makeKeyAndOrderFront(nil)
-        }
+        window?.title = localizedText("Settings")
+        if mode == "show", let window { present(window) }
     }
 }
 
 private struct PreferencesView: View {
     let info: PreferencesInfo
     let send: (String) -> Void
+
+    @AppStorage(AppAppearance.key) private var appearance: AppAppearance = .system
 
     private var sources: [PreferencesInfo.Language] {
         info.languages.filter { $0.code != "zh-TR" }
@@ -59,7 +82,7 @@ private struct PreferencesView: View {
     var body: some View {
         Form {
             Section {
-                route("*", label: T("Any language"))
+                route("*", label: localizedText("Any language"))
                 ForEach(sources.filter { info.routes[$0.code] != nil }, id: \.code) { language in
                     route(language.code, label: language.name)
                 }
@@ -75,59 +98,76 @@ private struct PreferencesView: View {
                             }
                         }
                     } label: {
-                        Label(T("Add source language"), systemImage: "plus")
+                        Label(localizedText("Add source language"), systemImage: "plus")
                     }.fixedSize()
                 }
             } header: {
-                Label(T("Translation Rules"), systemImage: "character.bubble")
+                Label(localizedText("Translation Rules"), systemImage: "character.bubble")
             } footer: {
-                Text(T("Specific languages take priority. Chinese includes Simplified and Traditional."))
+                Text(
+                    localizedText(
+                        "Specific languages take priority. Chinese includes Simplified and Traditional."))
             }
 
             Section {
+                LabeledContent(localizedText("Appearance")) {
+                    Picker(localizedText("Appearance"), selection: $appearance) {
+                        Text(localizedText("Follow System")).tag(AppAppearance.system)
+                        Text(localizedText("Light")).tag(AppAppearance.light)
+                        Text(localizedText("Dark")).tag(AppAppearance.dark)
+                    }
+                    .labelsHidden().pickerStyle(.segmented).fixedSize()
+                    .onChange(of: appearance) { _, choice in
+                        choice.apply()
+                    }
+                }
                 HStack {
-                    Text(T("Translate Selected Text"))
+                    Text(localizedText("Translate Selected Text"))
                     Spacer()
-                    Button(info.shortcut.isEmpty ? T("Record Shortcut…") : info.shortcut) { send("shortcut") }
-                        .help(T("Record Shortcut…"))
+                    Button(info.shortcut.isEmpty ? localizedText("Record Shortcut…") : info.shortcut) {
+                        send("shortcut")
+                    }
+                    .help(localizedText("Record Shortcut…"))
                     if !info.shortcut.isEmpty {
                         Button {
                             send("shortcut.clear")
                         } label: {
-                            Label(T("Clear shortcut"), systemImage: "xmark.circle.fill").labelStyle(.iconOnly)
-                        }.buttonStyle(.plain).foregroundStyle(.secondary).help(T("Clear shortcut"))
+                            Label(localizedText("Clear shortcut"), systemImage: "xmark.circle.fill")
+                                .labelStyle(.iconOnly)
+                        }.buttonStyle(.plain).foregroundStyle(.secondary).help(
+                            localizedText("Clear shortcut"))
                     }
                 }.disabled(info.busy)
                 if info.login == 2 {
-                    LabeledContent(T("Allow PP in Login Items")) {
-                        Button(T("Open Login Items…")) { send("login") }
+                    LabeledContent(localizedText("Allow PP in Login Items")) {
+                        Button(localizedText("Open Login Items…")) { send("login") }
                     }
                 } else {
                     Toggle(
-                        T("Open at Login"),
+                        localizedText("Open at Login"),
                         isOn: Binding(get: { info.login == 1 }, set: { _ in send("login") }))
                 }
             } header: {
-                Label(T("General"), systemImage: "gearshape")
+                Label(localizedText("General"), systemImage: "gearshape")
             }
 
             Section {
                 HStack {
-                    Text(T("Check automatically"))
+                    Text(localizedText("Check automatically"))
                     Spacer()
                     if info.frequency != "manual" {
                         Picker(
-                            T("Frequency"),
+                            localizedText("Frequency"),
                             selection: Binding(
                                 get: { info.frequency }, set: { send("update.frequency:" + $0) })
                         ) {
-                            Text(T("Hourly")).tag("hourly")
-                            Text(T("Daily")).tag("daily")
-                            Text(T("Weekly")).tag("weekly")
+                            Text(localizedText("Hourly")).tag("hourly")
+                            Text(localizedText("Daily")).tag("daily")
+                            Text(localizedText("Weekly")).tag("weekly")
                         }.labelsHidden().pickerStyle(.menu).fixedSize()
                     }
                     Toggle(
-                        T("Check automatically"),
+                        localizedText("Check automatically"),
                         isOn: Binding(
                             get: { info.frequency != "manual" },
                             set: { send($0 ? "update.frequency:daily" : "update.frequency:manual") })
@@ -135,13 +175,13 @@ private struct PreferencesView: View {
                     .labelsHidden()
                 }
                 Toggle(
-                    T("Download updates automatically"),
+                    localizedText("Download updates automatically"),
                     isOn: Binding(
                         get: { info.automatic }, set: { _ in send("update.automatic") }))
             } header: {
-                Label(T("Updates"), systemImage: "arrow.down.circle")
+                Label(localizedText("Updates"), systemImage: "arrow.down.circle")
             } footer: {
-                Text(T("PP always asks before installing and restarting."))
+                Text(localizedText("PP always asks before installing and restarting."))
             }
         }
         .formStyle(.grouped).toggleStyle(.switch).controlSize(.small)
@@ -150,11 +190,12 @@ private struct PreferencesView: View {
                 Divider()
                 HStack {
                     Spacer()
-                    Menu(T("More Settings")) { entries(info.settings) }.fixedSize()
+                    Menu(localizedText("More Settings")) { entries(info.settings) }.fixedSize()
                 }.padding(.horizontal, 20).padding(.vertical, 12)
             }.background(.bar)
         }
-        .frame(width: 460, height: 552)
+        .frame(width: 460, height: 596)
+        .localizedInterface()
     }
 
     private func entries(_ items: [PreferencesInfo.Entry]) -> AnyView {
@@ -183,9 +224,9 @@ private struct PreferencesView: View {
         HStack {
             Text(verbatim: label).lineLimit(1).help(label)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "arrow.right").foregroundStyle(.secondary)
+            Image(systemName: "arrow.forward").foregroundStyle(.secondary)
             Picker(
-                T("Target for %@", label),
+                localizedText("Target for %@", label),
                 selection: Binding(
                     get: { info.routes[source] ?? "zh" },
                     set: { send("route:\(source):\($0)") })
@@ -197,8 +238,8 @@ private struct PreferencesView: View {
             Button {
                 send("route:\(source):")
             } label: {
-                Label(T("Remove language"), systemImage: "minus.circle").labelStyle(.iconOnly)
-            }.buttonStyle(.plain).foregroundStyle(.secondary).help(T("Remove language"))
+                Label(localizedText("Remove language"), systemImage: "minus.circle").labelStyle(.iconOnly)
+            }.buttonStyle(.plain).foregroundStyle(.secondary).help(localizedText("Remove language"))
                 .disabled(source == "*").opacity(source == "*" ? 0 : 1).accessibilityHidden(source == "*")
         }
     }

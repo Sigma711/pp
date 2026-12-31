@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "PP는 받아쓰기를 시작할 때만 녹음하며, 받아쓰기가 끝나면 마이크 사용을 중지합니다.";
+"NSSpeechRecognitionUsageDescription" = "PP는 이 기기의 언어 모델로 음성을 텍스트로 변환합니다.";

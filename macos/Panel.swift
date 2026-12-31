@@ -123,14 +123,14 @@ struct Card: View {
                     if canExpand {
                         Button(action: state.toggleOriginal) {
                             Label(
-                                T(state.expanded ? "Collapse Original" : "Expand Original"),
+                                localizedText(state.expanded ? "Collapse Original" : "Expand Original"),
                                 systemImage: state.expanded ? "chevron.up" : "chevron.down")
                         }.font(.system(size: 12)).buttonStyle(.link)
                     }
                 }
             }
             if loading || !bodyText.isEmpty {
-                Text(verbatim: loading ? T("Translating…") : bodyText)
+                Text(verbatim: loading ? localizedText("Translating…") : bodyText)
                     .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(loading ? Color.secondary : Color.primary)
             }
@@ -162,7 +162,7 @@ struct Card: View {
                         _ = NSPasteboard.general.setString(copyText, forType: .string)
                     } label: {
                         Image(systemName: "doc.on.doc").frame(width: 26, height: 26).contentShape(Rectangle())
-                    }.help(T("Copy")).accessibilityLabel(T("Copy"))
+                    }.help(localizedText("Copy")).accessibilityLabel(localizedText("Copy"))
                 }
                 Button {
                     state.togglePin?()
@@ -171,12 +171,12 @@ struct Card: View {
                         .foregroundStyle(state.pinned ? Color.accentColor : Color.secondary)
                         .frame(width: 26, height: 26).contentShape(Rectangle())
                 }
-                .help(T(state.pinned ? "Unpin" : "Pin"))
-                .accessibilityLabel(T(state.pinned ? "Unpin" : "Pin"))
+                .help(localizedText(state.pinned ? "Unpin" : "Pin"))
+                .accessibilityLabel(localizedText(state.pinned ? "Unpin" : "Pin"))
                 if state.pinned {
                     Button(action: close) {
                         Image(systemName: "xmark").frame(width: 26, height: 26).contentShape(Rectangle())
-                    }.help(T("Close")).accessibilityLabel(T("Close"))
+                    }.help(localizedText("Close")).accessibilityLabel(localizedText("Close"))
                 }
             }.buttonStyle(.plain).foregroundStyle(.secondary)
                 .padding(.leading, 18).padding(.trailing, 12).frame(height: 46)
@@ -190,6 +190,7 @@ struct Card: View {
         .frame(width: width).fixedSize(horizontal: false, vertical: true)
         .background(.regularMaterial)
         .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+        .localizedInterface()
         .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).strokeBorder(.primary.opacity(0.09)))
     }
 }
@@ -214,6 +215,7 @@ struct Report: View {
         )
         .fixedSize(horizontal: false, vertical: true)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .localizedInterface()
     }
 }
 

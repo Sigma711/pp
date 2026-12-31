@@ -51,6 +51,7 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func send(_ event: String) { event.withCString { handler($0) } }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        AppAppearance.current.apply()
         updateStatus(tooltip: "", symbol: "")
         menu.autoenablesItems = false
         menu.delegate = self
@@ -67,7 +68,7 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let text = pasteboard.string(forType: .string),
             !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !text.utf8.contains(0)
         else {
-            report(T("No readable selection. Select text and try again."))
+            report(localizedText("No readable selection. Select text and try again."))
             return
         }
         send("service:" + text)
@@ -102,7 +103,7 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let all = flatten(entries)
         let actions = all.compactMap { $0.action }
         return actions.filter { $0.hasPrefix("target:") }.count == 103
-            && actions.filter { $0.hasPrefix("interfaceLanguage:") }.count == 6
+            && actions.filter { $0.hasPrefix("interfaceLanguage:") }.count == I18n.supported.count + 1
             && !all.contains { $0.title.contains("%@") }
             && actions.contains("selection") && actions.contains("update.about")
     }
@@ -113,6 +114,7 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func buildMenu(_ menu: NSMenu, entries: [MenuEntry]) {
+        menu.userInterfaceLayoutDirection = I18n.rightToLeft ? .rightToLeft : .leftToRight
         menu.removeAllItems()
         for entry in entries {
             guard !entry.title.isEmpty else {
@@ -156,7 +158,8 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         recording = symbol == "recording"
         let label =
-            tooltip.isEmpty ? T(translating ? "Translate Dictation" : "Dictate Without Translating") : tooltip
+            tooltip.isEmpty
+            ? localizedText(translating ? "Translate Dictation" : "Dictate Without Translating") : tooltip
         status.button?.image = .pipi(translated: translating, recording: recording)
         status.button?.setAccessibilityLabel(label)
         status.button?.toolTip = label
@@ -213,9 +216,11 @@ public func call(
     let key = String(cString: key)
     let value = String(cString: value)
     switch String(cString: op) {
-    case "t": return duplicate(value.isEmpty ? T(key) : T(key, value))
+    case "t": return duplicate(value.isEmpty ? localizedText(key) : localizedText(key, value))
     case "label": return duplicate(I18n.locale.localizedString(forIdentifier: key))
-    case "selfName": return duplicate(Locale(identifier: key).localizedString(forIdentifier: key))
+    case "locales": return duplicate(I18n.supported.joined(separator: ","))
+    case "selfName":
+        return duplicate(key == "id" ? "Bahasa" : Locale(identifier: key).localizedString(forIdentifier: key))
     case "read": return duplicate(readPreference(key))
     case "write": writePreference(key, value)
     case "copy":
@@ -254,8 +259,8 @@ public func call(
         let alert = NSAlert()
         alert.messageText = key
         alert.informativeText = value
-        alert.addButton(withTitle: T("Enable"))
-        alert.addButton(withTitle: T("Cancel"))
+        alert.addButton(withTitle: localizedText("Enable"))
+        alert.addButton(withTitle: localizedText("Cancel"))
         return duplicate(alert.runModal() == .alertFirstButtonReturn ? "1" : "0")
     case "exit": DispatchQueue.main.async { NSApp.terminate(nil) }
     default: break

@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "O PP grava áudio apenas durante o ditado e libera o microfone quando o ditado termina.";
+"NSSpeechRecognitionUsageDescription" = "O PP usa um modelo de linguagem neste dispositivo para converter sua fala em texto.";

@@ -98,8 +98,9 @@ fn preferences(items: &mut Vec<Item>) {
             .checked(!enabled("independentChunks")),
     );
     let interface = read("interfaceLanguage");
-    let options = ["", "en", "zh-Hans", "zh-Hant", "es", "fr"]
-        .into_iter()
+    let locales = call("locales", "", "");
+    let options = std::iter::once("")
+        .chain(locales.split_terminator(','))
         .map(|code| {
             let name = if code.is_empty() {
                 t("System Default")

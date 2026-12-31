@@ -24,7 +24,7 @@ PP masks detected URLs, email addresses and code spans. It splits the result at 
 ## Automated checks
 
 - `make test` runs Rust formatting, Clippy, worker and dictation tests, Swift type checking, F5 routing, lifecycle fixtures, locale resources and offscreen AppKit layout tests. It does not require a model or change login items.
-- `make smoke` adds an ad hoc signed bundle build, menu decoding checks for all five interface languages and three short translation samples.
+- `make smoke` adds an ad hoc signed bundle build, menu decoding checks for all supported interface languages and three short translation samples.
 - `make verify` also translates a five-section document with context enabled and disabled. The self-test does not start the event tap or microphone.
 - `make format` applies rustfmt and swift-format.
 
@@ -56,3 +56,9 @@ Use a disposable macOS account for stateful tests. Record the OS, keyboard type 
 | Pin a pending result, translate again and choose Close All Translations | Both cards close and late results stay hidden. |
 | Turn automatic checks off, then on | The frequency picker hides, then returns. Downloading and restarting remain separate decisions. |
 | Test both dictation modes before, during and after recording | Original dictation keeps short whiskers and translated dictation keeps long whiskers. Only the mouth changes when recording starts or stops. |
+
+### Look Up and appearance regression checks
+
+- Start PP first. Launch TextEdit with a fresh document containing `resilience`. Invoke macOS Look Up over that word without reopening the cat menu. Repeat in Safari. Expect exactly one card per request, a small definition and a completed translation. Repeat immediately after switching apps to exercise delayed Accessibility registration.
+- Select several paragraphs without invoking Look Up. No result should appear until you request a translation. The selection command, Services and a custom shortcut must not change the general pasteboard.
+- With a card pinned, switch between Light, Dark and Follow System. Verify open windows update immediately. Check the mirrored layout in Arabic and Persian, and verify the interface menu has a single Bahasa entry.

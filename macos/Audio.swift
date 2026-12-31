@@ -16,9 +16,11 @@ private final class AudioCapture {
     let task: SFSpeechRecognitionTask
     var capturing = true
 
-    init(recognizer: SFSpeechRecognizer, engine: AVAudioEngine,
-         feed: OSAllocatedUnfairLock<SFSpeechAudioBufferRecognitionRequest?>,
-         task: SFSpeechRecognitionTask) {
+    init(
+        recognizer: SFSpeechRecognizer, engine: AVAudioEngine,
+        feed: OSAllocatedUnfairLock<SFSpeechAudioBufferRecognitionRequest?>,
+        task: SFSpeechRecognitionTask
+    ) {
         self.recognizer = recognizer
         self.engine = engine
         self.feed = feed
@@ -77,8 +79,10 @@ func ppMacAudioLocales(_ context: UnsafeMutableRawPointer, _ emit: AudioLocaleCa
 
 @MainActor
 @_cdecl("pp_mac_audio_start")
-func ppMacAudioStart(_ id: UInt64, _ identifier: UnsafePointer<CChar>,
-                             _ event: @escaping RecognitionEvent) -> UInt8 {
+func ppMacAudioStart(
+    _ id: UInt64, _ identifier: UnsafePointer<CChar>,
+    _ event: @escaping RecognitionEvent
+) -> UInt8 {
     let locale = Locale(identifier: String(cString: identifier))
     // Speech may substitute the keyboard dictation language.
     guard let recognizer = SFSpeechRecognizer(locale: locale),

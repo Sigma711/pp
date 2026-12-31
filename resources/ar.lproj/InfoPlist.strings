@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "لا يسجّل PP الصوت إلا عند بدء الإملاء، ويتوقف عن استخدام الميكروفون عند انتهائه.";
+"NSSpeechRecognitionUsageDescription" = "يستخدم PP نموذجًا لغويًا على هذا الجهاز لتحويل كلامك إلى نص.";

@@ -33,7 +33,7 @@ Select **Good morning** in TextEdit. Right-click and choose **Services → Trans
 
 **Keep several results.** Pin a translation, drag its header to one side and translate another passage. Click outside to dismiss only the temporary result. Use **×** on a pinned card or choose **Close All Translations** from the cat menu. Long originals start collapsed above the translation. Hover to reveal a scrollbar when the result overflows.
 
-**Find more controls.** Open **Settings → More Settings** for dictation, permissions, long-text context, interface language and removal. Menus and windows support English, Simplified Chinese, Traditional Chinese, Spanish and French.
+**Find more controls.** Open **Settings → More Settings** for dictation, permissions, long-text context, interface language and removal. Choose **Settings → General → Appearance** to follow your Mac (the default) or switch PP to light or dark. Changes apply immediately to open cards. Under **More Settings → Interface Language**, choose English, Simplified or Traditional Chinese, Spanish, French, Portuguese, German, Russian, Arabic, Persian, Bahasa, Japanese or Korean.
 
 ## Look up a word or dictate
 

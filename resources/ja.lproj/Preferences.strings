@@ -1,0 +1,17 @@
+"Translation Rules" = "翻訳ルール";
+"Any language" = "すべての言語";
+"Add source language" = "翻訳元の言語を追加";
+"Specific languages take priority. Chinese includes Simplified and Traditional." = "個別の言語設定を優先します。中国語には簡体字と繁体字が含まれます。";
+"Record Shortcut…" = "ショートカットを登録…";
+"Clear shortcut" = "ショートカットを解除";
+"General" = "一般";
+"Check automatically" = "自動で確認";
+"Frequency" = "確認の頻度";
+"Updates" = "アップデート";
+"Target for %@" = "%@ の翻訳先";
+"Remove language" = "言語を削除";
+"More Settings" = "その他の設定";
+"Appearance" = "外観";
+"Follow System" = "システムに従う";
+"Light" = "ライト";
+"Dark" = "ダーク";

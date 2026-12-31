@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "PP は音声入力を開始したときだけ録音し、終了時にマイクの使用を停止します。";
+"NSSpeechRecognitionUsageDescription" = "PP はこのデバイス上の言語モデルで音声をテキストに変換します。";

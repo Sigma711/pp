@@ -2,6 +2,59 @@ import AppKit
 import SwiftUI
 
 @MainActor
+private func snapshot(_ window: NSWindow) -> Data? {
+    guard let content = window.contentView else { return nil }
+    window.setContentSize(content.fittingSize)
+    let frame = content.superview ?? content
+    frame.layoutSubtreeIfNeeded()
+    guard let image = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else { return nil }
+    frame.cacheDisplay(in: frame.bounds, to: image)
+    return image.representation(using: .png, properties: [:])
+}
+
+@MainActor
+private func settingsJSON(frequency: String) -> String {
+    let locale = I18n.locale
+    let languages = ["zh", "zh-TR", "en", "fr", "es"].map { code in
+        [
+            "code": code,
+            "name": locale.localizedString(forIdentifier: code == "zh-TR" ? "zh-Hant" : code) ?? code,
+        ]
+    }
+    let info: [String: Any] = [
+        "settings": [
+            [
+                "title": localizedText("Interface Language"), "action": "", "enabled": true, "state": 0,
+                "children": [
+                    [
+                        "title": "English", "action": "interfaceLanguage:en", "enabled": true,
+                        "state": I18n.code == "en" ? 1 : 0, "children": [],
+                    ]
+                ],
+            ]
+        ],
+        "languages": languages, "routes": ["*": "zh", "zh": "en"], "shortcut": "⌥T",
+        "frequency": frequency, "automatic": false, "busy": false, "login": 0,
+    ]
+    return String(decoding: try! JSONSerialization.data(withJSONObject: info), as: UTF8.self)
+}
+
+@MainActor
+private func captureSettings(in path: String) throws {
+    let appearance = AppAppearance.current
+    precondition(appearance == .light || appearance == .dark)
+    appearance.apply()
+    var window: NSWindow?
+    Preferences().update(
+        settingsJSON(frequency: "daily"), mode: "show", present: { window = $0 }, send: { _ in })
+    guard let window, !window.isVisible, let png = snapshot(window) else {
+        throw CocoaError(.fileWriteUnknown)
+    }
+    let fileName = appearance == .light ? "Settings-Light.png" : "Settings-Dark.png"
+    try png.write(to: URL(fileURLWithPath: path, isDirectory: true).appendingPathComponent(fileName))
+}
+
+@MainActor
 private struct PanelTests {
     private let panel = Bubble()
     private(set) var failures = 0
@@ -120,11 +173,11 @@ private struct PanelTests {
         var closed: [UInt64] = []
         let deck = CardDeck(present: { _ in }, dismissed: { closed.append($0) })
         let point = NSPoint(x: 400, y: 400)
-        func open(_ id: UInt64) -> Bubble {
+        func open(_ id: UInt64, loading: Bool = false) -> Bubble {
             deck.show(
                 CardContent(
-                    id: id, title: "Translation", original: "Hello", body: "你好",
-                    note: "", loading: false), at: point)
+                    id: id, title: localizedText("Translation"), original: "Hello", body: loading ? "" : "你好",
+                    note: "", loading: loading), at: point)
         }
         let first = open(1)
         check(first.contentView?.acceptsFirstMouse(for: nil) == true, "inactive panel must accept pin click")
@@ -146,11 +199,16 @@ private struct PanelTests {
         (second.contentView as? NSHostingView<Card>)?.rootView.close()
         deck.close(2)
         check(deck.count == 0 && closed == [3, 4, 1, 2], "close pinned card exactly once")
-        _ = open(6)
+        let pending = open(6, loading: true)
         deck.togglePin(6)
-        _ = open(7)
+        let completed = open(7)
+        check(deck.count == 2 && pending.state.pinned, "pending pinned card lost when a translation arrived")
         deck.hide()
-        check(deck.count == 0 && closed.suffix(2).sorted() == [6, 7], "dismiss all once")
+        deck.hide()
+        check(
+            deck.count == 0 && deck.transient == nil && closed.dropFirst(4).sorted() == [6, 7],
+            "dismiss all once")
+        check(pending.contentView == nil && completed.contentView == nil, "close all retained a card host")
         check(!first.isVisible && !second.isVisible, "offscreen panels became visible")
     }
 
@@ -160,7 +218,7 @@ private struct PanelTests {
         func show(_ original: String, _ body: String = "", loading: Bool = true) -> Bubble {
             deck.show(
                 CardContent(
-                    id: 5, title: "Translation", original: original,
+                    id: 5, title: localizedText("Translation"), original: original,
                     body: body, note: "Definition", loading: loading), at: point)
         }
         let bubble = show("one\ntwo")
@@ -194,7 +252,92 @@ private struct PanelTests {
         deck.hide()
     }
 
+    private mutating func checkSettingsAndAbout() {
+        let preferences = Preferences()
+        let about = About()
+        var settingsWindow: NSWindow?
+        var aboutWindow: NSWindow?
+        var actions: [String] = []
+        let preferencesPresent: @MainActor (NSWindow) -> Void = { settingsWindow = $0 }
+        let aboutPresent: @MainActor (NSWindow) -> Void = { aboutWindow = $0 }
+        let send: (String) -> Void = { actions.append($0) }
+        preferences.update(
+            settingsJSON(frequency: "daily"), mode: "show", present: preferencesPresent, send: send)
+        guard let settingsWindow else {
+            check(false, "settings did not create a window")
+            return
+        }
+        let daily = snapshot(settingsWindow)
+        preferences.update(
+            settingsJSON(frequency: "manual"), mode: "show", present: preferencesPresent, send: send)
+        let manual = snapshot(settingsWindow)
+        check(
+            daily != nil && manual != nil && daily != manual,
+            "automatic and manual settings rendered identically")
+
+        let titles = [
+            "en": ("Settings", "About PP"), "zh-Hans": ("设置", "关于 PP"),
+            "zh-Hant": ("設定", "關於 PP"), "es": ("Ajustes", "Acerca de PP"),
+            "fr": ("Réglages", "À propos de PP"),
+        ]
+        check(
+            settingsWindow.title == (titles[I18n.code]?.0 ?? localizedText("Settings")),
+            "settings title did not use \(I18n.code)")
+        let phases: [(String, String, Bool)] = [
+            ("unchecked", localizedText("No checks yet"), true),
+            ("checking", localizedText("Checking for Updates…"), true),
+            ("available", localizedText("PP %@ is available", "0.1.2 · 1.35 GB"), true),
+            ("fetching", localizedText("Downloading · %@", "42%"), true),
+            ("ready", localizedText("PP %@ is ready to install", "0.1.2"), true),
+            ("ready", localizedText("PP %@ is ready to install", "0.1.2"), false),
+            ("installing", localizedText("Installing Update…"), true),
+        ]
+        var images = Set<Data>()
+        var firstAboutWindow: NSWindow?
+        for (phase, status, canInstall) in phases {
+            let info: [String: Any] = [
+                "version": "0.1.1", "phase": phase,
+                "status": status,
+                "notesVersion": "0.1.2", "notes": "### New features\n- Translation rules\n- Appearance",
+                "canInstall": canInstall, "error": false, "percent": 42, "last": 1_798_000_000,
+            ]
+            let json = String(decoding: try! JSONSerialization.data(withJSONObject: info), as: UTF8.self)
+            about.update(json, mode: "show", present: aboutPresent, send: send)
+            guard let window = aboutWindow, let png = snapshot(window) else {
+                check(false, "About did not render \(phase)")
+                continue
+            }
+            if firstAboutWindow == nil { firstAboutWindow = window }
+            check(window === firstAboutWindow, "About replaced its window during \(phase)")
+            check(
+                window.title == (titles[I18n.code]?.1 ?? localizedText("About PP")),
+                "About title did not use \(I18n.code)")
+            check(window.contentView?.bounds.width == 456, "About width changed: \(phase)")
+            check(!window.isVisible, "About window became visible")
+            images.insert(png)
+        }
+        check(images.count == phases.count, "About rendered different updater states identically")
+        check(
+            !settingsWindow.isVisible && actions.isEmpty,
+            "rendering Settings or About triggered a user action")
+
+        var windows = [settingsWindow, panel]
+        if let aboutWindow { windows.append(aboutWindow) }
+        for (appearance, expected) in [(AppAppearance.light, NSAppearance.Name.aqua), (.dark, .darkAqua)] {
+            appearance.apply()
+            check(NSApp.appearance?.name == expected, "app did not switch to \(appearance.rawValue)")
+            for window in windows {
+                check(
+                    window.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == expected,
+                    "\(window.title) did not inherit \(appearance.rawValue)")
+            }
+        }
+        AppAppearance.system.apply()
+        check(NSApp.appearance == nil, "Follow System did not clear the appearance override")
+    }
+
     mutating func run() {
+        checkSettingsAndAbout()
         let icons = [false, true].flatMap { translated in
             [false, true].map { NSImage.pipi(translated: translated, recording: $0) }
         }
@@ -238,11 +381,22 @@ private struct PanelTests {
 
 MainActor.assumeIsolated {
     _ = NSApplication.shared
+    if let icon = Bundle.main.url(forResource: "PP", withExtension: "png") {
+        NSApp.applicationIconImage = NSImage(contentsOf: icon)
+    }
+    if let screenshotFlag = CommandLine.arguments.firstIndex(of: "--screenshots") {
+        try! captureSettings(in: CommandLine.arguments[screenshotFlag + 1])
+        exit(0)
+    }
     var tests = PanelTests()
+    guard I18n.code == I18n.override else {
+        fputs("FAIL: unsupported interface language \(I18n.override ?? "unknown").\n", stderr)
+        exit(1)
+    }
     tests.run()
     if tests.failures > 0 {
         fputs("\(tests.failures) PP panel checks failed.\n", stderr)
         exit(1)
     }
-    print("PP panel checks passed.")
+    print("PP window and card checks passed for \(I18n.code).")
 }

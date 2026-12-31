@@ -1,0 +1,17 @@
+"Translation Rules" = "Übersetzungsregeln";
+"Any language" = "Beliebige Sprache";
+"Add source language" = "Ausgangssprache hinzufügen";
+"Specific languages take priority. Chinese includes Simplified and Traditional." = "Regeln für einzelne Sprachen haben Vorrang. Chinesisch umfasst Kurz- und Langzeichen.";
+"Record Shortcut…" = "Kurzbefehl aufnehmen…";
+"Clear shortcut" = "Kurzbefehl löschen";
+"General" = "Allgemein";
+"Check automatically" = "Automatisch suchen";
+"Frequency" = "Häufigkeit";
+"Updates" = "Updates";
+"Target for %@" = "Zielsprache für %@";
+"Remove language" = "Sprache entfernen";
+"More Settings" = "Weitere Einstellungen";
+"Appearance" = "Erscheinungsbild";
+"Follow System" = "Systemeinstellung übernehmen";
+"Light" = "Hell";
+"Dark" = "Dunkel";

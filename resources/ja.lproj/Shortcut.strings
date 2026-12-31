@@ -1,0 +1,4 @@
+"%@ (unavailable)" = "%@（使用不可）";
+"Record a translation shortcut" = "翻訳ショートカットを登録";
+"Press a key with ⌃, ⌥ or ⌘. F5 is reserved for dictation." = "⌃、⌥、⌘ のいずれかと一緒にキーを押します。F5 は音声入力専用です。";
+"Shortcut unavailable. Try another." = "そのショートカットは使えません。別のキーをお試しください。";

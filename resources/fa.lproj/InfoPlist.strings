@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "PP فقط با شروع دیکته صدا را ضبط می‌کند و با پایان دیکته میکروفون را آزاد می‌کند.";
+"NSSpeechRecognitionUsageDescription" = "PP با استفاده از مدل زبانی روی همین دستگاه، گفتار شما را به متن تبدیل می‌کند.";

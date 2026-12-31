@@ -1,0 +1,17 @@
+"Translation Rules" = "번역 규칙";
+"Any language" = "모든 언어";
+"Add source language" = "원문 언어 추가";
+"Specific languages take priority. Chinese includes Simplified and Traditional." = "언어별 설정을 우선 적용합니다. 중국어에는 간체와 번체가 모두 포함됩니다.";
+"Record Shortcut…" = "단축키 지정…";
+"Clear shortcut" = "단축키 지우기";
+"General" = "일반";
+"Check automatically" = "자동으로 확인";
+"Frequency" = "확인 주기";
+"Updates" = "업데이트";
+"Target for %@" = "%@의 번역 대상 언어";
+"Remove language" = "언어 제거";
+"More Settings" = "추가 설정";
+"Appearance" = "화면 모드";
+"Follow System" = "시스템 설정 따르기";
+"Light" = "라이트";
+"Dark" = "다크";

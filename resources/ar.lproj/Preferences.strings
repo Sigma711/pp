@@ -1,0 +1,17 @@
+"Translation Rules" = "قواعد الترجمة";
+"Any language" = "أي لغة";
+"Add source language" = "إضافة لغة مصدر";
+"Specific languages take priority. Chinese includes Simplified and Traditional." = "تُطبّق قواعد اللغات المحددة أولًا. تشمل الصينية المبسطة والتقليدية.";
+"Record Shortcut…" = "تسجيل اختصار…";
+"Clear shortcut" = "مسح الاختصار";
+"General" = "عام";
+"Check automatically" = "التحقق تلقائيًا";
+"Frequency" = "معدل التحقق";
+"Updates" = "التحديثات";
+"Target for %@" = "لغة الترجمة لـ %@";
+"Remove language" = "إزالة اللغة";
+"More Settings" = "إعدادات إضافية";
+"Appearance" = "المظهر";
+"Follow System" = "حسب النظام";
+"Light" = "فاتح";
+"Dark" = "داكن";

@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "PP nimmt nur während des Diktierens Audio auf und gibt das Mikrofon danach wieder frei.";
+"NSSpeechRecognitionUsageDescription" = "PP wandelt gesprochene Sprache mithilfe eines Sprachmodells auf diesem Gerät in Text um.";

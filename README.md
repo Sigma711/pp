@@ -16,9 +16,11 @@ PP is a Rust menu bar app for Apple silicon Macs. Invoke Look Up to translate a 
 
 Download the Apple silicon ZIP and SHA256SUMS from [Releases](https://github.com/Sigma711/pp/releases). Run `shasum -a 256 -c SHA256SUMS` in the download directory before extracting the archive. The build is ad hoc signed and has not been notarized by Apple. macOS may require explicit approval. You can also build directly from source.
 
+The [GitHub Packages artifact](https://github.com/Sigma711/pp/pkgs/container/pp) carries the same ZIP and checksum as the release. With registry access and ORAS installed, run `oras pull ghcr.io/sigma711/pp:v0.1.0` in an empty directory and verify the checksum before extraction.
+
 ## Build and run
 
-Use macOS 27 or later, Apple silicon, the macOS 27 SDK, a current stable Rust toolchain with Rust 2024 support, and Python 3.9 or later.
+Use an Apple silicon Mac running macOS 27 or later. Install the macOS 27 SDK with Swift, current stable Rust with the aarch64-apple-darwin target, and Python 3.9 or later. Tests also require Clippy and rustfmt.
 
 ```sh
 git clone https://github.com/Sigma711/pp.git
@@ -33,19 +35,19 @@ The first build downloads a 1.35 GB quantized translation model and the arm64 ru
 
 - **Look Up** — Click the cat in the menu bar, choose **Allow Accessibility Access…**, grant Accessibility access and reopen the menu. Invoke macOS Look Up in a supported app. Selecting text alone does nothing.
 - **Dictation** — Choose **Allow Microphone & Speech Recognition…** to request access. Focus a text field and tap F5 to start and again to stop. The menu bar shows recording status. Cancel from the menu. Recording stops after 60 seconds.
-- **Translation** — Choose a target under **Translate to**. Enable **Dictate and Translate to** to translate dictation. The translation menu lists 102 language and script options. Speech recognition depends on local macOS language support.
+- **Translation** — Choose a target under **Translate to**. Enable **Dictate and Translate to** to translate dictation. The translation menu lists 102 language and script options. The default translation target is Chinese and the default dictation locale is zh-CN. Speech recognition depends on local macOS language support.
 - **Keyboard** — Some Macs route the microphone key to system dictation. The optional mapping changes Voice Command to F5 on connected keyboards until PP exits. PP records its own mapping for recovery after a crash. Avoid concurrent remapping tools.
 - **Login and removal** — Toggle **Open at Login** and approve it in System Settings if requested. Choose **Uninstall PP** and confirm to unregister the login item, restore owned mappings, move the running app to Trash and clear preferences. Other builds and the source checkout remain intact.
 
 ## Privacy and limitations
 
-PP runs a fresh local Hy-MT3 process for each translation. It passes input through a pipe and keeps no query history. Dictation requires on-device recognition. If writing fails, the last uninserted result stays in memory for manual copy or discard. PP writes to the clipboard only on explicit copy. Errors appear for three seconds without taking focus.
+PP starts a local llama.cpp process for each chunk that needs translation. The process exits after generating that chunk. The menu bar app does not keep the model loaded while idle. It passes input through a pipe and keeps no query history. Dictation requires on-device recognition. If writing fails, the last uninserted result stays in memory for manual copy or discard. PP writes to the clipboard only on explicit copy. Errors appear for three seconds without taking focus.
 
 <img src="docs/report.png" width="320" alt="An insertion error with a recovery hint">
 
 PP observes the native Look Up popover through Accessibility. macOS can display it briefly and may already have contacted Apple before PP takes over. If a host does not expose the expected controls, PP leaves the native interface alone. This is not a system-wide network block.
 
-For long documents, copy the text and choose **Translate Clipboard**. PP only reads the clipboard when you choose this command. It splits masked text into chunks of up to 1,200 UTF-8 bytes, preferring paragraph and sentence boundaries. By default the next chunk receives a short extract of the opening and latest translated sentences. Disable **Use Previous Context in Long Texts** for independent chunks. Closing the card cancels remaining work. Each chunk has a 640-token output budget. Incomplete output and damaged placeholders are rejected. Check translations before using them for consequential tasks.
+For long documents, copy the text and choose **Translate Clipboard**. PP only reads the clipboard when you choose this command. It splits masked text into chunks of up to 1,200 UTF-8 bytes, preferring paragraph and sentence boundaries. By default the next chunk receives an extract of up to 48 characters from the first eligible translated sentence and up to 64 from the latest one. Disable **Use Previous Context in Long Texts** for independent chunks. Closing the card cancels remaining work. Each chunk has a 640-token output budget. Incomplete output and damaged placeholders are rejected. Sentences containing protected placeholders are skipped when extracting context. Check translations before using them for consequential tasks.
 
 ## Development
 

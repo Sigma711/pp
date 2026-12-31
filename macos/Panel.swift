@@ -1,6 +1,86 @@
 import AppKit
 import SwiftUI
 
+@MainActor final class CardState: ObservableObject {
+    @Published var pinned = false
+    @Published var hovered = false
+    func shouldDismiss(inside: Bool) -> Bool { !inside && !pinned }
+}
+
+enum DictionaryLayout {
+    static func format(_ text: String) -> String {
+        guard text.contains("①") else { return text }
+        // Dictionary Services returns flattened headwords, grammar and numbered senses.
+        let header = text.replacingOccurrences(
+            of: #"\| +(?=noun\b|verb\b|adjective\b|adverb\b)"#, with: "|\n",
+            options: .regularExpression)
+        return header.replacingOccurrences(
+            of: #"[ \t]*([①-⑳]) *"#, with: "\n$1 ", options: .regularExpression
+        ).replacingOccurrences(
+            of: #"([①-⑳] \([^()\n]+\)) +(?=[\p{Han}])"#,
+            with: "$1\n　", options: .regularExpression)
+    }
+}
+
+struct ScrollMetrics: Equatable {
+    var height: CGFloat = 0
+    var offset: CGFloat = 0
+    var viewport: CGFloat = 0
+    var range: CGFloat { max(0, height - viewport) }
+    var track: CGFloat { max(0, viewport - 8) }
+    var thumb: CGFloat { min(track, max(22, track * viewport / max(1, height))) }
+    var travel: CGFloat { max(0, track - thumb) }
+    var top: CGFloat { 4 + travel * min(1, max(0, offset / max(1, range))) }
+}
+
+private struct ScrollingText<Content: View>: View {
+    let content: Content
+    let hovered: Bool
+    @MainActor private final class Model: ObservableObject {
+        @Published var metrics = ScrollMetrics()
+        @Published var position = ScrollPosition(edge: .top)
+        @Published var dragStart: CGFloat?
+    }
+    @StateObject private var model = Model()
+
+    var body: some View {
+        let metrics = model.metrics
+        ScrollView(.vertical) { content }
+            .scrollPosition($model.position)
+            .scrollIndicators(.hidden)
+            .onScrollGeometryChange(for: ScrollMetrics.self) { g in
+                ScrollMetrics(
+                    height: g.contentSize.height, offset: g.contentOffset.y,
+                    viewport: g.containerSize.height)
+            } action: { _, value in
+                model.metrics = value
+            }
+            .overlay(alignment: .topTrailing) {
+                if metrics.range > 0 {
+                    Capsule().fill(.primary.opacity(0.36))
+                        .frame(width: 4, height: metrics.thumb)
+                        .frame(width: 14)
+                        .contentShape(Rectangle())
+                        .gesture(
+                            DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                                .onChanged { event in
+                                    let start = model.dragStart ?? metrics.offset
+                                    model.dragStart = start
+                                    let delta =
+                                        event.translation.height * metrics.range / max(1, metrics.travel)
+                                    model.position.scrollTo(y: min(metrics.range, max(0, start + delta)))
+                                }
+                                .onEnded { _ in model.dragStart = nil }
+                        )
+                        .offset(y: metrics.top)
+                        .opacity(hovered || model.dragStart != nil ? 1 : 0)
+                        .animation(.easeOut(duration: 0.13), value: hovered)
+                        .accessibilityHidden(true)
+                }
+            }
+    }
+}
+
 struct Card: View {
     let title: String
     let original: String
@@ -9,6 +89,7 @@ struct Card: View {
     let close: () -> Void
     var width: CGFloat = 360
     var limit: CGFloat = 380
+    @ObservedObject var state = CardState()
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -23,7 +104,8 @@ struct Card: View {
             }
             if !note.isEmpty {
                 Divider()
-                Text(verbatim: note).font(.system(size: 13)).foregroundStyle(.secondary)
+                Text(verbatim: note).font(.system(size: 13)).foregroundStyle(
+                    .secondary)
             }
         }
         .lineSpacing(3).textSelection(.enabled)
@@ -48,16 +130,29 @@ struct Card: View {
                         Image(systemName: "doc.on.doc").frame(width: 26, height: 26).contentShape(Rectangle())
                     }.help(T("Copy")).accessibilityLabel(T("Copy"))
                 }
-                Button(action: close) {
-                    Image(systemName: "xmark").frame(width: 26, height: 26).contentShape(Rectangle())
-                }.help(T("Close")).accessibilityLabel(T("Close"))
+                Button {
+                    state.pinned.toggle()
+                } label: {
+                    Image(systemName: state.pinned ? "pin.fill" : "pin")
+                        .foregroundStyle(state.pinned ? Color.accentColor : Color.secondary)
+                        .frame(width: 26, height: 26).contentShape(Rectangle())
+                }
+                .help(T(state.pinned ? "Unpin" : "Pin"))
+                .accessibilityLabel(T(state.pinned ? "Unpin" : "Pin"))
+                if state.pinned {
+                    Button(action: close) {
+                        Image(systemName: "xmark").frame(width: 26, height: 26).contentShape(Rectangle())
+                    }.help(T("Close")).accessibilityLabel(T("Close"))
+                }
             }.buttonStyle(.plain).foregroundStyle(.secondary)
                 .padding(.leading, 18).padding(.trailing, 12).frame(height: 46)
             ViewThatFits(in: .vertical) {
                 content
-                ScrollView(.vertical) { content }.frame(height: limit - 60).padding(.bottom, 14)
+                ScrollingText(content: content, hovered: state.hovered).frame(height: limit - 60).padding(
+                    .bottom, 14)
             }.frame(maxHeight: limit - 46, alignment: .top)
         }
+        .onHover { state.hovered = $0 }
         .frame(width: width).fixedSize(horizontal: false, vertical: true)
         .background(.regularMaterial)
         .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))

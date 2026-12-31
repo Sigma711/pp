@@ -25,7 +25,9 @@ The first release is ad hoc signed and has not been notarized by Apple. If macOS
 
 ## Try your first translation
 
-Copy **Good morning**. Click the cat, choose **Translate to** and select a language. Click the cat again and choose **Translate Clipboard**. The translation appears near your pointer. Click the copy icon to copy it or **×** to dismiss it.
+Copy **Good morning**. Click the cat, choose **Translate to** and select a language. Click the cat again and choose **Translate Clipboard**. The translation appears near your pointer. Click the copy icon to copy it. Click outside the card to dismiss it.
+
+**Keep a translation in sight** · Click the pin to keep the card above other apps while you read. Click **×** to close a pinned card or unpin it to restore click-away dismissal. Starting another lookup or dictation replaces the current card. For long passages, move the pointer over the card to reveal the scrollbar. Drag it or scroll with two fingers.
 
 This works without enabling Accessibility or the microphone. The default target is Chinese. Choose **Interface Language** to change the menus independently. PP supports English, Simplified Chinese, Traditional Chinese, Spanish and French.
 

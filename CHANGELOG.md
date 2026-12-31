@@ -11,12 +11,14 @@ Open the DMG, drag **PP** into **Applications** and open PP there. Look for the 
 ### ✨ New features
 
 - **Translate on demand.** Use Look Up or translate a copied passage into one of 102 language and script options.
+- **Pin a result.** Keep a translation visible while you switch apps. Hover over long passages to reveal a draggable scrollbar.
 - **Dictate with F5.** Press once to start and again to insert the transcript. You can translate it before insertion.
 - **Choose your interface.** English, Simplified Chinese, Traditional Chinese, Spanish and French are available.
 - **Update from the cat menu.** Check for a new version, review its notes and choose when to download and restart.
 
 ### 🛠 Improvements
 
+- **Easier reading.** Numbered dictionary senses now start on separate lines, with pronunciations grouped with their translations.
 - **Longer passages.** Each section can use a short extract of earlier translations. Turn this off for independent sections.
 - **Easier setup.** Jump to Accessibility settings from the menu. PP reconnects when you approve within two minutes.
 - **Lower idle memory.** The translation worker exits after each section.

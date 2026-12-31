@@ -126,6 +126,22 @@ private struct PanelTests {
             checkCards(in: appearance)
             checkReport(in: appearance)
         }
+        let state = CardState()
+        check(state.shouldDismiss(inside: false) && !state.shouldDismiss(inside: true), "outside click")
+        state.pinned = true
+        check(!state.shouldDismiss(inside: false), "pinned card dismissed")
+        let pinned = Card(
+            title: "Translation", original: "resilience", bodyText: "Recovery", note: "", close: {},
+            width: 180, limit: 100, state: state)
+        check(host(pinned).bounds.width <= 181, "pin controls exceed narrow card")
+        let entry = DictionaryLayout.format("word | noun ① (of people) 适应能力 shìyìng nénglì ② recovery")
+        check(
+            entry.contains("|\nnoun\n①") && entry.contains("\n②") && entry.contains("\n　适应能力 shìyìng nénglì"),
+            "flattened dictionary senses")
+        check(DictionaryLayout.format("plain") == "plain", "unstructured definition changed")
+        let end = ScrollMetrics(height: 1200, offset: 900, viewport: 300)
+        check(end.thumb >= 22 && end.top + end.thumb == 296, "thumb alignment")
+        check(ScrollMetrics(height: 199, viewport: 200).range == 0, "short content indicator")
         checkPlacement()
         check(panel.styleMask.contains(.nonactivatingPanel), "bubble does not use a nonactivating panel")
         check(!panel.canBecomeKey && !panel.canBecomeMain, "bubble can claim keyboard focus")

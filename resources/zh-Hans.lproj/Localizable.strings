@@ -50,3 +50,5 @@
 "Release Notes…" = "版本说明…";
 "Discard Download" = "丢弃下载";
 "Verifying Download…" = "正在验证下载文件…";
+"Pin" = "固定";
+"Unpin" = "取消固定";

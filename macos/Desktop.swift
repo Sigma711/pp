@@ -42,6 +42,8 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var panel: Bubble?
     private var panelAnchor = NSPoint.zero
     private var outsideClick: Any?
+    private var localClick: Any?
+    private var cardState = CardState()
 
     init(handler: @escaping @convention(c) (UnsafePointer<CChar>) -> Void) {
         self.handler = handler
@@ -144,19 +146,33 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
             bubble = Bubble()
             panel = bubble
             panelAnchor = NSEvent.mouseLocation
-            outsideClick = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) {
+            let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+            outsideClick = NSEvent.addGlobalMonitorForEvents(matching: clicks) {
                 [weak self] _ in
-                MainActor.assumeIsolated { self?.send("close") }
+                MainActor.assumeIsolated { self?.dismissOutside(inside: false) }
+            }
+            localClick = NSEvent.addLocalMonitorForEvents(matching: clicks) { [weak self] event in
+                MainActor.assumeIsolated {
+                    self?.dismissOutside(inside: event.window === self?.panel)
+                }
+                return event
             }
         }
         bubble.show(
             Card(
                 title: content.title, original: content.original, bodyText: content.body, note: content.note,
-                close: { [weak self] in self?.send("close") }
+                close: { [weak self] in self?.send("close") }, state: cardState
             ), at: panelAnchor)
     }
 
+    private func dismissOutside(inside: Bool) {
+        if panel != nil && cardState.shouldDismiss(inside: inside) { send("close") }
+    }
+
     func hide() {
+        if let localClick { NSEvent.removeMonitor(localClick) }
+        localClick = nil
+        cardState = CardState()
         if let outsideClick { NSEvent.removeMonitor(outsideClick) }
         outsideClick = nil
         panel?.orderOut(nil)
@@ -199,7 +215,8 @@ public func call(
         let length = key.utf16.count
         guard length > 0 else { return nil }
         let definition = DCSCopyTextDefinition(nil, key as CFString, CFRange(location: 0, length: length))
-        return duplicate(definition?.takeRetainedValue() as String?)
+        let text = definition?.takeRetainedValue() as String?
+        return duplicate(text.map(DictionaryLayout.format))
     case "status": desktop?.updateStatus(tooltip: key, symbol: value)
     case "notice": desktop?.notice(key)
     case "toast": desktop?.report(key)

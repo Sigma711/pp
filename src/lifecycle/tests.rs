@@ -299,6 +299,7 @@ fn uninstall_retains_the_journal_when_readback_is_missing_or_lock_is_held() {
     );
     assert!(mapping.restore_for_uninstall().is_err());
     assert!(mapping.enabled());
+    file.unlock().unwrap();
     drop(file);
 
     let unrelated = temp.0.join("keep");

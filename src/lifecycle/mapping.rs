@@ -326,7 +326,7 @@ impl<S: KeyboardSystem> Mapping<S> {
         updated
     }
 
-    fn acquire_lock(&self) -> Result<File> {
+    fn acquire_lock(&self) -> Result<MappingLock> {
         fs::create_dir_all(&self.directory).map_err(|_| LOCK_ERROR)?;
         let file = OpenOptions::new()
             .create(true)
@@ -345,8 +345,33 @@ impl<S: KeyboardSystem> Mapping<S> {
         if !metadata.is_file() || metadata.nlink() == 0 {
             return Err(LOCK_ERROR);
         }
-        Ok(file)
+        Ok(MappingLock(file))
     }
+}
+
+struct MappingLock(File);
+
+impl Drop for MappingLock {
+    fn drop(&mut self) {
+        // Closing one descriptor does not release flock while a concurrent spawn
+        // still holds a duplicate of the same open file description.
+        let _ = self.0.unlock();
+    }
+}
+
+#[test]
+fn release_lock_even_if_a_descriptor_was_duplicated() {
+    let path = std::env::temp_dir().join(format!("pp-lock-{}", std::process::id()));
+    let file = File::create_new(&path).unwrap();
+    let competing = File::open(&path).unwrap();
+    fs::remove_file(path).unwrap();
+    file.try_lock().unwrap();
+    let duplicate = file.try_clone().unwrap();
+    let guard = MappingLock(file);
+    assert!(competing.try_lock().is_err());
+    drop(guard);
+    competing.try_lock().unwrap();
+    drop(duplicate);
 }
 
 fn remove_file(path: &Path, error: &'static str) -> Result<()> {

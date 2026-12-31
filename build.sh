@@ -11,6 +11,7 @@ icons="$tmp/PP.iconset"
 mkdir -p "$app/Contents/MacOS" "$res" "$icons"
 cp Assets/PP.png "$res"
 cp Assets/languages.tsv "$res"
+ditto Resources "$res"
 test -s dist/Engine/model.gguf || { echo "Run ./fetch-model.sh dist/Engine first" >&2; exit 1; }
 ditto dist/Engine "$res/Engine"
 cp Assets/regex-lite-MIT.txt "$res/Engine/licenses/"

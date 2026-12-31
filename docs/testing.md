@@ -6,7 +6,7 @@ Swift passes UTF-8 input through PPCore.h to the Rust static library. A generati
 
 ## Automated checks
 
-- `make test` runs Rust formatting, Clippy, process and FFI tests, Swift type checking, F5 routing, lifecycle fixtures and offscreen AppKit layout tests. It does not require a model or change login items.
+- `make test` runs Rust formatting, Clippy, process and FFI tests, Swift type checking, F5 routing, lifecycle fixtures locale resources and offscreen AppKit layout tests. It does not require a model or change login items.
 - `make verify` adds a signed bundle build and three translation samples. The self-test does not start the event tap or microphone.
 - `make format` applies rustfmt and swift-format.
 

@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "PP enregistre le son uniquement lorsque vous lancez la dictée et cesse d’utiliser le micro à la fin.";
+"NSSpeechRecognitionUsageDescription" = "PP utilise un modèle de langue sur cet appareil pour transcrire vos paroles.";

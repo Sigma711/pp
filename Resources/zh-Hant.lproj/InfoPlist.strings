@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "PP 只在你開始聽寫時擷取音訊，停止後就會釋放麥克風。";
+"NSSpeechRecognitionUsageDescription" = "PP 使用這部裝置上的語言模型，將你這次的語音轉成文字。";

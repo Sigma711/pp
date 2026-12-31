@@ -1,0 +1,2 @@
+commit translates to 提交
+transaction translates to 事务

@@ -12,6 +12,7 @@ test:
 
 verify: test build
 	dist/PP.app/Contents/MacOS/PP --self-test
+	dist/PP.app/Contents/MacOS/PP --test-document Tests/Integration/passage.txt
 
 format:
 	cargo fmt

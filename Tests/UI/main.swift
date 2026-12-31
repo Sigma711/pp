@@ -26,23 +26,23 @@ private struct PanelTests {
         width: CGFloat, limit: CGFloat
     ) -> Card {
         Card(
-            title: "译文", original: original, bodyText: translation, note: note,
+            title: "Translation", original: original, bodyText: translation, note: note,
             close: {}, width: width, limit: limit)
     }
 
     private mutating func checkCards(in appearance: NSAppearance.Name) {
         let label = appearance.rawValue
         let original = "Commit the transaction."
-        let translation = "提交该事务。"
+        let translation = "Save these changes."
         let passage = String(repeating: "Commit the transaction and record the changes. ", count: 100)
-        let longTranslation = String(repeating: "提交该事务并记录变更。", count: 100)
+        let longTranslation = String(repeating: "Save the changes and record the transaction. ", count: 100)
         let link = "https://example.org/" + String(repeating: "commit-revision", count: 50)
         let emoji = "👩🏽‍💻 🇨🇳 🐈‍⬛ 🧑‍🚀"
         let examples = [
             (name: "short text", original: original, translation: translation, note: "", expands: false),
             (name: "long passage", original: passage, translation: longTranslation, note: "", expands: true),
             (name: "long link", original: original, translation: translation, note: link, expands: true),
-            (name: "emoji", original: emoji, translation: "工程师 🌏 火箭 🚀", note: "", expands: false),
+            (name: "emoji", original: emoji, translation: "Engineer 🌏 Rocket 🚀", note: "", expands: false),
             (
                 name: "long emoji sequence", original: emoji,
                 translation: String(repeating: emoji, count: 50), note: "", expands: true
@@ -80,10 +80,10 @@ private struct PanelTests {
 
     private mutating func checkReport(in appearance: NSAppearance.Name) {
         let label = appearance.rawValue
-        let short = host(Report(text: "未写入，可从菜单复制", width: 180)).bounds.size
+        let short = host(Report(text: "Text not inserted", width: 180)).bounds.size
         let long = host(
             Report(
-                text: String(repeating: "未写入，可从菜单复制。", count: 100),
+                text: String(repeating: "Text wasn’t inserted. Copy it from the PP menu. ", count: 100),
                 width: 180)
         ).bounds.size
         check(
@@ -119,7 +119,7 @@ private struct PanelTests {
     mutating func run() {
         for appearance: NSAppearance.Name in [.aqua, .darkAqua] {
             panel.appearance = NSAppearance(named: appearance)
-            let view = host(Report(text: "本地翻译"))
+            let view = host(Report(text: "Local translation"))
             check(
                 view.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == appearance,
                 "the hosted view did not inherit \(appearance.rawValue)")

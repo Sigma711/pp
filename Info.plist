@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
 	<key>CFBundleExecutable</key>
 	<string>PP</string>
 	<key>CFBundleIconFile</key>
@@ -13,16 +15,16 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.2.0</string>
+	<string>0.1.0</string>
 	<key>CFBundleVersion</key>
-	<string>2</string>
+	<string>1</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>27.0</string>
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>仅在你启动听写时采集声音，停止后释放麦克风。</string>
+	<string>PP records audio only when you start dictation and releases the microphone when dictation stops.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>使用设备上的语言模型将本次语音转换成文字。</string>
+	<string>PP uses a language model on this device to turn your speech into text.</string>
 </dict>
 </plist>

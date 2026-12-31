@@ -59,16 +59,18 @@ final class MicMapping {
 
         var errorDescription: String? {
             switch self {
-            case .noKeyboard: return "没有找到可单独设置的键盘。"
-            case .unreadableMapping: return "无法读取现有键盘映射，已停止改键。"
-            case .ambiguousKeyboard: return "无法唯一识别该键盘，已停止改键。"
-            case .conflict: return "麦克风键或 F5 已出现在另一条键盘映射中。"
-            case .verification: return "系统未确认键盘映射的变更。"
-            case .alreadyInProgress: return "另一个 PP 进程正在处理键盘映射。"
-            case .bootSession: return "无法核对 macOS 的启动会话。"
-            case .invalidLock: return "无法确认 PP 的键盘映射锁文件。"
+            case .noKeyboard: return T("PP could not find a keyboard it can remap individually.")
+            case .unreadableMapping:
+                return T("PP could not read the existing keyboard mapping. Remapping was stopped.")
+            case .ambiguousKeyboard:
+                return T("PP could not uniquely identify this keyboard. Remapping was stopped.")
+            case .conflict: return T("The microphone key or F5 is already used in another keyboard mapping.")
+            case .verification: return T("macOS did not confirm the keyboard mapping change.")
+            case .alreadyInProgress: return T("Another PP process is working on the keyboard mapping.")
+            case .bootSession: return T("PP could not verify the current macOS boot session.")
+            case .invalidLock: return T("PP could not verify its keyboard mapping lock file.")
             case .hidutil(let status, let output):
-                return output.isEmpty ? "hidutil 执行失败（退出码 \(status)）。" : output
+                return output.isEmpty ? T("hidutil failed with exit code %@.", String(status)) : output
             }
         }
     }

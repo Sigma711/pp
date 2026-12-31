@@ -1,0 +1,61 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to package
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency: release
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      packages: write
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify release identity
+        run: |
+          test "$TAG" = "v$(plutil -extract CFBundleShortVersionString raw Info.plist)"
+          test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$GITHUB_SHA"
+      - name: Test and package
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup component add rustfmt clippy
+          make verify
+          ./package.sh
+      - uses: oras-project/setup-oras@22ce207df3b08e061f537244349aac6ae1d214f6
+        with:
+          version: 1.5.0
+      - name: Publish versioned artifacts
+        working-directory: dist/release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          archive="PP-${TAG#v}-macOS-arm64.zip"
+          repository=$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
+          ref="ghcr.io/$repository:$TAG"
+          echo "$GH_TOKEN" | oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'oras logout ghcr.io' EXIT
+          oras push "$ref" --artifact-type application/vnd.pp.macos.v1 \
+            --annotation "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --annotation "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --annotation "org.opencontainers.image.version=$TAG" \
+            --annotation "org.opencontainers.image.title=PP for macOS arm64" \
+            "$archive:application/zip" SHA256SUMS:text/plain
+          oras manifest fetch "$ref" > manifest.json
+          grep -q "$(shasum -a 256 "$archive" | cut -d' ' -f1)" manifest.json
+          gh release create "$TAG" --verify-tag --title "PP $TAG" \
+            --notes-file ../../CHANGELOG.md "$archive" SHA256SUMS

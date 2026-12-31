@@ -50,6 +50,14 @@ def verify(path, expected):
 
 
 def fetch_model(scratch, output):
+    # Prefer a single transfer. Some mirrors only serve bounded ranges.
+    try:
+        fetch(MODEL_MIRROR, output, "--max-filesize", str(MODEL_SIZE))
+        verify(output, MODEL_SHA256)
+        return
+    except (subprocess.CalledProcessError, ValueError):
+        output.unlink(missing_ok=True)
+
     ranges = [(start, min(start + CHUNK_BYTES, MODEL_SIZE))
               for start in range(0, MODEL_SIZE, CHUNK_BYTES)]
 

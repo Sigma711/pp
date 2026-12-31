@@ -46,11 +46,11 @@ struct Card: View {
                         _ = NSPasteboard.general.setString(bodyText, forType: .string)
                     } label: {
                         Image(systemName: "doc.on.doc").frame(width: 26, height: 26).contentShape(Rectangle())
-                    }.help("复制").accessibilityLabel("复制")
+                    }.help(T("Copy")).accessibilityLabel(T("Copy"))
                 }
                 Button(action: close) {
                     Image(systemName: "xmark").frame(width: 26, height: 26).contentShape(Rectangle())
-                }.help("关闭").accessibilityLabel("关闭")
+                }.help(T("Close")).accessibilityLabel(T("Close"))
             }.buttonStyle(.plain).foregroundStyle(.secondary)
                 .padding(.leading, 18).padding(.trailing, 12).frame(height: 46)
             ViewThatFits(in: .vertical) {

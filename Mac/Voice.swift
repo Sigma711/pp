@@ -19,21 +19,24 @@ final class Voice {
         var errorDescription: String? {
             switch self {
             case .microphonePermission:
-                return "请在「系统设置 › 隐私与安全性 › 麦克风」中允许 PP 使用麦克风。"
+                return T(
+                    "Allow PP to use the microphone in System Settings › Privacy & Security › Microphone.")
             case .speechPermission:
-                return "请在「系统设置 › 隐私与安全性 › 语音识别」中允许 PP 使用语音识别。"
+                return T(
+                    "Allow PP to use speech recognition in System Settings › Privacy & Security › Speech Recognition."
+                )
             case .unsupportedLocale(let locale):
-                return "此 Mac 无法对 \(locale) 进行本地听写。"
+                return T("This Mac does not support on-device dictation for %@.", locale)
             case .recognizerUnavailable(let locale):
-                return "\(locale) 的本地听写当前不可用。"
+                return T("On-device dictation for %@ is currently unavailable.", locale)
             case .noAudioInput:
-                return "找不到可用的麦克风，请检查系统的声音输入设置。"
+                return T("No microphone is available. Check Sound Input in System Settings.")
             case .stoppedBeforeRecording:
-                return "听写在麦克风开始录音前已停止。"
+                return T("Dictation stopped before the microphone started recording.")
             case .noSpeech:
-                return "没有识别到语音。"
+                return T("No speech was recognized.")
             case .finalizationTimedOut:
-                return "等待本地听写结果超时，请重试。"
+                return T("On-device dictation timed out. Try again.")
             }
         }
     }
@@ -47,7 +50,7 @@ final class Voice {
         }
 
         let id = UUID()
-        let partial: (String) -> Void
+        let started: () -> Void
         let done: (Result<String, Error>) -> Void
         var phase = Phase.authorizing
         var recognizer: SFSpeechRecognizer?
@@ -56,8 +59,8 @@ final class Voice {
         var recognitionTask: SFSpeechRecognitionTask?
         var timeout: Task<Void, Never>?
 
-        init(partial: @escaping (String) -> Void, done: @escaping (Result<String, Error>) -> Void) {
-            self.partial = partial
+        init(started: @escaping () -> Void, done: @escaping (Result<String, Error>) -> Void) {
+            self.started = started
             self.done = done
         }
 
@@ -105,11 +108,11 @@ final class Voice {
 
     func start(
         locale: String,
-        partial: @escaping (String) -> Void,
+        started: @escaping () -> Void,
         done: @escaping (Result<String, Error>) -> Void
     ) {
         cancel()
-        let session = Session(partial: partial, done: done)
+        let session = Session(started: started, done: done)
         self.session = session
         let id = session.id
 
@@ -187,7 +190,7 @@ final class Voice {
 
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.requiresOnDeviceRecognition = true
-        request.shouldReportPartialResults = true
+        request.shouldReportPartialResults = false
         request.taskHint = .dictation
         session.recognizer = recognizer
         // Guard against a tap callback still delivering its last buffer when recording stops.
@@ -214,8 +217,6 @@ final class Voice {
                     self.complete(id, with: text.isEmpty ? .failure(VoiceError.noSpeech) : .success(text))
                 } else if let error {
                     self.complete(id, with: .failure(error))
-                } else if let transcript {
-                    current.partial(transcript)
                 }
             }
         }
@@ -223,7 +224,7 @@ final class Voice {
         engine.prepare()
         try engine.start()
         session.phase = .recording
-        session.partial("")
+        session.started()
         session.timeout = Task { [weak self] in
             try? await Task.sleep(for: .seconds(60))
             guard !Task.isCancelled, let self, self.session?.id == id else { return }

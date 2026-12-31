@@ -99,9 +99,11 @@ final class Lifecycle {
 
         var errorDescription: String? {
             switch self {
-            case .inProgress: return "PP 正在处理另一项设置，请稍后重试。"
-            case .invalidBundle: return "无法确认当前运行的 PP 应用包，已停止卸载。"
-            case .loginVerification: return "macOS 未确认登录项变更，请查看系统设置中的登录项。"
+            case .inProgress: return T("PP is updating another setting. Try again in a moment.")
+            case .invalidBundle:
+                return T("PP could not verify the running app bundle. Uninstall was stopped.")
+            case .loginVerification:
+                return T("macOS did not confirm the change. Check Login Items in System Settings.")
             }
         }
     }

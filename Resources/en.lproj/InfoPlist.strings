@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "PP records audio only when you start dictation and releases the microphone when dictation stops.";
+"NSSpeechRecognitionUsageDescription" = "PP uses a language model on this device to turn your speech into text.";

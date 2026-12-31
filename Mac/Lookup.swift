@@ -219,7 +219,7 @@ final class LookupHook {
 
     private static func nonblank(_ text: String?) -> String? {
         guard let value = text?.trimmingCharacters(in: .whitespacesAndNewlines),
-            !value.isEmpty, value.utf8.count <= 16_384
+            !value.isEmpty
         else { return nil }
         return value
     }

@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "PP solo graba audio cuando inicias el dictado y deja de usar el micrófono al detenerlo.";
+"NSSpeechRecognitionUsageDescription" = "PP usa un modelo de lenguaje en este dispositivo para convertir lo que dices en texto.";

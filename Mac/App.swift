@@ -19,21 +19,22 @@ import SwiftUI
 @MainActor final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let hook = F5Hook(), lookup = LookupHook(), mapping = MicMapping()
-    private let voice = Voice(), bubble = Bubble(), prefs = UserDefaults.standard
+    private let voice = Voice(), prefs = UserDefaults.standard
+    private var bubble: Bubble?
     private var listening = false, installed = false
     private var point = NSPoint.zero
     private var request: UInt64 = 0
     private var outside: Any?
     private var language: Language {
         Language.list.first { $0.code == prefs.string(forKey: "target") }
-            ?? Language(code: "zh", name: "Chinese", label: "中文")
+            ?? Language(code: "zh", name: "Chinese")
     }
     private var locale: String { prefs.string(forKey: "voice") ?? "zh-CN" }
     private var translated: Bool { prefs.bool(forKey: "translated") }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         status.button?.image = .pipi()
-        status.button?.toolTip = "PP · 查词与听写"
+        status.button?.toolTip = T("PP · Look Up & Dictate")
         let menu = NSMenu()
         menu.delegate = self
         status.menu = menu
@@ -64,9 +65,9 @@ import SwiftUI
         message = text
         status.button?.image =
             symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: text) } ?? .pipi()
-        status.button?.toolTip = text ?? "PP · 查词与听写"
+        status.button?.toolTip = text ?? T("PP · Look Up & Dictate")
     }
-    private let toast = Bubble()
+    private lazy var toast = Bubble()
     private func report(_ text: String) {
         indicate(text)
         toast.report(text, near: status.button)
@@ -80,11 +81,11 @@ extension App {
     private func lifecycleItems(_ menu: NSMenu) {
         let approval = Lifecycle.loginRequiresApproval
         let enabled = Lifecycle.loginEnabled || approval
-        let login = ActionItem("登录时自动启动") { [weak self] in
+        let login = ActionItem(T("Open at Login")) { [weak self] in
             Task { @MainActor in
                 do {
                     try await Lifecycle.setLogin(!enabled)
-                    self?.indicate(Lifecycle.loginRequiresApproval ? "请在系统登录项中允许 PP" : nil)
+                    self?.indicate(Lifecycle.loginRequiresApproval ? T("Allow PP in Login Items") : nil)
                 } catch { self?.warning(error) }
             }
         }
@@ -92,11 +93,11 @@ extension App {
         login.isEnabled = !Lifecycle.pending && !listening
         menu.addItem(login)
         if approval {
-            menu.addItem(ActionItem("打开系统登录项以批准…") { SMAppService.openSystemSettingsLoginItems() })
+            menu.addItem(ActionItem(T("Open Login Items…")) { SMAppService.openSystemSettingsLoginItems() })
         }
         let removal = NSMenu()
         removal.addItem(
-            ActionItem("确认移到废纸篓并清除设置") { [weak self] in
+            ActionItem(T("Move to Trash and Clear Settings")) { [weak self] in
                 guard let self, !Lifecycle.pending, !self.listening else { return }
                 self.close()
                 self.lookup.uninstall()
@@ -111,7 +112,7 @@ extension App {
                     }
                 }
             })
-        submenu(menu, "卸载 PP", removal)
+        submenu(menu, T("Uninstall PP"), removal)
         menu.items.last?.isEnabled = !Lifecycle.pending && !listening
     }
 
@@ -128,20 +129,31 @@ extension App {
             menu.addItem(info)
         }
         if listening {
-            menu.addItem(ActionItem("取消听写") { [weak self] in self?.close() })
+            menu.addItem(ActionItem(T("Cancel Dictation")) { [weak self] in self?.close() })
         }
         if let unsent {
             menu.addItem(
-                ActionItem("复制上次未写入的文本") { [weak self] in
+                ActionItem(T("Copy Uninserted Text")) { [weak self] in
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(unsent, forType: .string)
                     self?.unsent = nil
                 })
-            menu.addItem(ActionItem("丢弃未写入的文本") { [weak self] in self?.unsent = nil })
+            menu.addItem(ActionItem(T("Discard Uninserted Text")) { [weak self] in self?.unsent = nil })
         }
+        let clipboard = ActionItem(T("Translate Clipboard")) { [weak self] in
+            guard let text = NSPasteboard.general.string(forType: .string),
+                !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            else {
+                self?.report(T("Copy text before translating."))
+                return
+            }
+            self?.search(text)
+        }
+        clipboard.isEnabled = !listening && !Lifecycle.pending
+        menu.addItem(clipboard)
         if !Voice.authorized {
             menu.addItem(
-                ActionItem("授权麦克风和语音识别…") { [weak self] in
+                ActionItem(T("Allow Microphone & Speech Recognition…")) { [weak self] in
                     Task { @MainActor in
                         do {
                             try await Voice.authorize()
@@ -152,25 +164,28 @@ extension App {
         }
         if !AXIsProcessTrusted() {
             menu.addItem(
-                ActionItem("允许辅助功能…") {
+                ActionItem(T("Allow Accessibility Access…")) {
                     _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
                 })
         } else {
             menu.addItem(
-                ActionItem(installed ? "查词已开启  ·  F5 听写" : "重新连接 F5") { [weak self] in self?.connect() })
+                ActionItem(installed ? T("Look Up Enabled · F5 to Dictate") : T("Reconnect F5")) {
+                    [weak self] in self?.connect()
+                })
             menu.items.last?.isEnabled = !installed
         }
-        let map = ActionItem(mapping.enabled ? "恢复麦克风键" : "将麦克风键临时映射为 F5…") { [weak self] in
+        let map = ActionItem(mapping.enabled ? T("Restore Microphone Key") : T("Remap Microphone Key to F5…"))
+        { [weak self] in
             guard let self else { return }
             if self.mapping.enabled {
                 self.recover()
                 return
             }
             let alert = NSAlert()
-            alert.messageText = "本次运行使用麦克风键听写？"
-            alert.informativeText = "将当前键盘的麦克风键映射为 F5。退出 PP 时恢复。"
-            alert.addButton(withTitle: "开启")
-            alert.addButton(withTitle: "取消")
+            alert.messageText = T("Use the microphone key for dictation?")
+            alert.informativeText = T("PP will map the microphone key on this keyboard to F5 until you quit.")
+            alert.addButton(withTitle: T("Enable"))
+            alert.addButton(withTitle: T("Cancel"))
             if alert.runModal() == .alertFirstButtonReturn {
                 do { try self.mapping.enable() } catch { self.warning(error) }
             }
@@ -179,18 +194,19 @@ extension App {
         menu.addItem(map)
         menu.addItem(.separator())
         let languages = NSMenu()
-        for lang in Language.list.sorted(by: {
-            $0.label.localizedStandardCompare($1.label) == .orderedAscending
-        }) {
-            let item = ActionItem(lang.label) { [weak self] in self?.prefs.set(lang.code, forKey: "target") }
-            item.state = language.code == lang.code ? .on : .off
+        let selectedCode = language.code
+        let options = Language.list.map { ($0.code, $0.label) }.sorted {
+            $0.1.localizedStandardCompare($1.1) == .orderedAscending
+        }
+        for (code, label) in options {
+            let item = ActionItem(label) { [weak self] in self?.prefs.set(code, forKey: "target") }
+            item.state = selectedCode == code ? .on : .off
             languages.addItem(item)
         }
-        submenu(menu, "译为 · " + language.label, languages)
+        submenu(menu, T("Translate to %@", language.label), languages)
         let voices = NSMenu()
-        let zh = Locale(identifier: "zh-CN")
         for code in SFSpeechRecognizer.supportedLocales().map({ $0.identifier }).sorted() {
-            let item = ActionItem(zh.localizedString(forIdentifier: code) ?? code) { [weak self] in
+            let item = ActionItem(dictationLanguageName(code)) { [weak self] in
                 self?.prefs.set(code, forKey: "voice")
             }
             item.state =
@@ -198,18 +214,43 @@ extension App {
                     == locale.replacingOccurrences(of: "_", with: "-") ? .on : .off
             voices.addItem(item)
         }
-        submenu(menu, "听写语言 · " + (zh.localizedString(forIdentifier: locale) ?? locale), voices)
+        submenu(menu, T("Dictation Language · %@", dictationLanguageName(locale)), voices)
         for mode in [false, true] {
-            let item = ActionItem(mode ? "听写后译为" + language.label : "听写原文") { [weak self] in
+            let item = ActionItem(
+                mode ? T("Dictate and Translate to %@", language.label) : T("Dictate Without Translating")
+            ) { [weak self] in
                 self?.prefs.set(mode, forKey: "translated")
             }
             item.state = translated == mode ? .on : .off
             menu.addItem(item)
         }
         menu.addItem(.separator())
+        let context = ActionItem(T("Use Previous Context in Long Texts")) { [weak self] in
+            guard let self else { return }
+            self.prefs.set(!self.prefs.bool(forKey: "independentChunks"), forKey: "independentChunks")
+        }
+        context.state = prefs.bool(forKey: "independentChunks") ? .off : .on
+        menu.addItem(context)
+        let interface = NSMenu()
+        for code in [nil] + I18n.supported.map(Optional.some) {
+            let title =
+                code.flatMap { Locale(identifier: $0).localizedString(forIdentifier: $0) }
+                ?? T("System Default")
+            let item = ActionItem(title) { [weak self] in
+                I18n.override = code
+                if self?.listening == false { self?.indicate() }
+            }
+            item.state = I18n.override == code ? .on : .off
+            interface.addItem(item)
+        }
+        submenu(menu, T("Interface Language"), interface)
         lifecycleItems(menu)
-        menu.addItem(ActionItem("退出 PP") { NSApp.terminate(nil) })
+        menu.addItem(ActionItem(T("Quit PP")) { NSApp.terminate(nil) })
         menu.items.last?.isEnabled = !Lifecycle.pending
+    }
+
+    private func dictationLanguageName(_ identifier: String) -> String {
+        I18n.locale.localizedString(forIdentifier: identifier) ?? identifier
     }
 
     private func submenu(_ menu: NSMenu, _ title: String, _ child: NSMenu) {
@@ -234,12 +275,14 @@ extension App {
             listening = false
             connect()
         }
-        bubble.orderOut(nil)
-        bubble.contentView = nil
+        bubble?.orderOut(nil)
+        bubble = nil
     }
 
     private func show(_ title: String, _ original: String, _ text: String, _ note: String = "") {
-        bubble.show(
+        let panel = bubble ?? Bubble()
+        bubble = panel
+        panel.show(
             Card(
                 title: title, original: original, bodyText: text, note: note,
                 close: { [weak self] in self?.close() }),
@@ -258,23 +301,26 @@ extension App {
             text.utf16.count < 65
             ? DCSCopyTextDefinition(nil, text as CFString, CFRange(location: 0, length: text.utf16.count))?
                 .takeRetainedValue() as String? : nil
-        show("正在译为" + language.label, text, definition ?? "")
+        show(T("Translating to %@…", language.label), text, definition ?? "")
         translate(text, language) { [weak self] result in
-            guard let self, self.bubble.isVisible else { return }
+            guard let self, self.bubble?.isVisible == true else { return }
             if let result {
-                self.show("译文", text, result, definition ?? "")
+                self.show(T("Translation"), text, result, definition ?? "")
             } else {
-                if let definition { self.show("词典", text, definition) } else { self.close() }
-                self.report("本地翻译失败，请缩短内容后重试")
+                if let definition { self.show(T("Dictionary"), text, definition) } else { self.close() }
+                self.report(T("Local translation failed. Try a shorter selection."))
             }
         }
     }
 
     private func translate(_ text: String, _ lang: Language, done: @escaping (String?) -> Void) {
         let id = request
+        let context = !prefs.bool(forKey: "independentChunks")
         Task {
-            let result = await Task.detached(priority: .userInitiated) { Translator.run(text, lang.name, id) }
-                .value
+            let result = await Task.detached(priority: .userInitiated) {
+                Translator.run(text, lang.name, id, context: context)
+            }
+            .value
             if id == request { done(result) }
         }
     }
@@ -287,23 +333,21 @@ extension App {
         }
         close()
         guard Voice.authorized else {
-            report("请从菜单授权麦克风和语音识别")
+            report(T("Allow microphone and speech recognition from the PP menu."))
             return
         }
         guard let target = Target.capture() else {
-            report("请先点入可编辑的文本框")
+            report(T("Click in an editable text field first."))
             return
         }
         let destination = translated ? language : nil
         listening = true
         lookup.uninstall()
-        indicate("准备听写", symbol: "mic")
+        indicate(T("Preparing to dictate…"), symbol: "mic")
         voice.start(
             locale: locale,
-            partial: { [weak self] _ in
-                if self?.message != "正在听写 · 再按 F5 结束" {
-                    self?.indicate("正在听写 · 再按 F5 结束", symbol: "waveform")
-                }
+            started: { [weak self] in
+                self?.indicate(T("Listening · Press F5 to stop"), symbol: "waveform")
             },
             done: { [weak self] result in
                 guard let self else { return }
@@ -316,13 +360,13 @@ extension App {
                         self.insert(text, target)
                         return
                     }
-                    self.indicate("正在译为" + destination.label, symbol: "character.bubble")
+                    self.indicate(T("Translating to %@…", destination.label), symbol: "character.bubble")
                     self.translate(text, destination) { [weak self] output in
                         if let output {
                             self?.insert(output, target)
                         } else {
                             self?.unsent = text
-                            self?.report("翻译失败，可从菜单复制原文")
+                            self?.report(T("Translation failed. Copy the original from the PP menu."))
                         }
                     }
                 }
@@ -333,7 +377,7 @@ extension App {
             close()
         } else {
             unsent = text
-            report("未写入，可从菜单复制")
+            report(T("Text wasn’t inserted. Copy it from the PP menu."))
         }
     }
     func applicationWillTerminate(_ notification: Notification) {

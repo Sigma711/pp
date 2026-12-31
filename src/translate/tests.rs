@@ -57,8 +57,15 @@ impl Drop for Engine {
 fn translate(directory: &Path, id: u64, input: &str) -> Option<String> {
     let directory = CString::new(OsStr::new(directory).as_bytes()).unwrap();
     let input = CString::new(input).unwrap();
-    let result =
-        unsafe { pp_translate(id, directory.as_ptr(), input.as_ptr(), c"English".as_ptr()) };
+    let result = unsafe {
+        pp_translate(
+            id,
+            directory.as_ptr(),
+            input.as_ptr(),
+            c"English".as_ptr(),
+            true,
+        )
+    };
     if result.is_null() {
         return None;
     }
@@ -76,7 +83,7 @@ fn rejects_an_unexpected_protection_token() {
         "cat >/dev/null; printf '%s\\n' 'Open __PP_0__ and __PP_1__[end of text]'",
     ));
     assert_eq!(
-        engine.translate(pp_next(), "打开 https://example.org"),
+        engine.translate(pp_next(), "Open https://example.org"),
         None
     );
 }
@@ -87,14 +94,14 @@ fn restores_links_email_and_code_with_punctuation() {
     let engine = Engine::new(Some(
         r#"prompt=$(cat)
 case "$prompt" in
-    *'见 __PP_0__, __PP_1__ 和 __PP_2__。') ;;
+    *'See __PP_0__, __PP_1__ and __PP_2__!') ;;
     *) exit 1 ;;
 esac
 printf '%s\n' 'See __PP_0__, __PP_1__ and __PP_2__.[end of text]'"#,
     ));
     assert_eq!(
         engine
-            .translate(pp_next(), "见 https://example.org, a@b.com 和 `key`。")
+            .translate(pp_next(), "See https://example.org, a@b.com and `key`!")
             .as_deref(),
         Some("See https://example.org, a@b.com and `key`."),
     );
@@ -120,24 +127,44 @@ fn rejects_missing_or_duplicated_protection_tokens() {
     ] {
         let engine = Engine::new(Some(script));
         assert_eq!(
-            engine.translate(pp_next(), "打开 https://example.org"),
+            engine.translate(pp_next(), "Open https://example.org"),
             None
         );
     }
 }
 
 #[test]
-fn enforces_the_input_limit_in_utf8_bytes() {
+fn long_document_carries_context_only_within_its_request() {
     let _serial = serial_requests();
     let engine = Engine::new(Some(
-        "cat >/dev/null; printf '%s\\n' 'Translated[end of text]'",
+        r#"prompt=$(cat)
+case "$prompt" in
+  *"[Background Information]"*"Topic."*) echo "Next.[end of text]" ;;
+  *) echo "Topic.[end of text]" ;;
+esac"#,
     ));
-    let at_limit = format!("{}a", "字".repeat(1365));
+    let paragraph = "A".repeat(1100);
+    let input = [paragraph.as_str(); 5].join("\n\n");
     assert_eq!(
-        engine.translate(pp_next(), &at_limit).as_deref(),
-        Some("Translated")
+        engine.translate(pp_next(), &input).unwrap(),
+        "Topic.\n\nNext.\n\nNext.\n\nNext.\n\nNext."
     );
-    assert_eq!(engine.translate(pp_next(), &(at_limit + "a")), None);
+    let plain = super::run(pp_next(), &engine.0, &input, "English", false).unwrap();
+    assert_eq!(plain, ["Topic."; 5].join("\n\n"));
+    assert_eq!(
+        engine.translate(pp_next(), "Independent").unwrap(),
+        "Topic."
+    );
+}
+
+#[test]
+fn failed_middle_chunk_discards_the_whole_document() {
+    let _serial = serial_requests();
+    let engine = Engine::new(Some(
+        r#"case "$(cat)" in *BAD*) exit 1 ;; *) echo 'OK[end of text]' ;; esac"#,
+    ));
+    let text = format!("{}\n\nBAD\n\n{}", "A".repeat(1150), "Z".repeat(1150));
+    assert!(engine.translate(pp_next(), &text).is_none());
 }
 
 #[test]
@@ -157,7 +184,7 @@ fn rejects_a_truncated_translation() {
     let engine = Engine::new(Some(
         "cat >/dev/null; printf '%s\\n' 'This output ended mid'",
     ));
-    assert_eq!(engine.translate(pp_next(), "一段文字"), None);
+    assert_eq!(engine.translate(pp_next(), "Sample text"), None);
 }
 
 #[test]
@@ -166,14 +193,14 @@ fn rejects_output_from_a_failed_engine() {
     let engine = Engine::new(Some(
         "cat >/dev/null; printf '%s\\n' 'Looks complete[end of text]'; exit 1",
     ));
-    assert_eq!(engine.translate(pp_next(), "一段文字"), None);
+    assert_eq!(engine.translate(pp_next(), "Sample text"), None);
 }
 
 #[test]
 fn returns_no_translation_when_the_engine_cannot_start() {
     let _serial = serial_requests();
     let engine = Engine::new(None);
-    assert_eq!(engine.translate(pp_next(), "一段文字"), None);
+    assert_eq!(engine.translate(pp_next(), "Sample text"), None);
 }
 
 #[test]
@@ -199,7 +226,7 @@ exec /bin/sleep 15"#,
     let active = pp_next();
 
     thread::scope(|scope| {
-        let running = scope.spawn(|| engine.translate(active, "一段文字"));
+        let running = scope.spawn(|| engine.translate(active, "Sample text"));
         let ready = Instant::now();
         while !started.exists() && ready.elapsed() < Duration::from_secs(5) {
             thread::sleep(Duration::from_millis(10));
@@ -223,7 +250,15 @@ fn rejects_a_null_pointer_at_the_c_boundary() {
             c".".as_ptr(),
             std::ptr::null(),
             c"English".as_ptr(),
+            true,
         )
     };
     assert!(result.is_null());
+}
+
+#[test]
+fn short_context_budget_counts_bytes_not_characters() {
+    assert_eq!(super::context_size(&"a".repeat(320)), "1024");
+    assert_eq!(super::context_size(&"a".repeat(321)), "2048");
+    assert_eq!(super::context_size(&"€".repeat(107)), "2048");
 }

@@ -2,7 +2,7 @@
 
 The Rust menu bar controller coordinates macOS Accessibility, Speech and Service Management on the main thread. Dictation captures the focused target before recording and checks it again before writing. The bundle and settings domain use `local.lilt.mac`. The keyboard mapping journal stays under `~/Library/Application Support/Lilt/` so an upgrade can restore a previous mapping.
 
-Cargo links native views and service adapters into the Rust executable. Swift sends command identifiers to Rust and reads menu and card data as JSON. The caller releases each owned C string from the UI bridge with `free`. A generation counter cancels stale requests. The worker serializes model processes, masks protected spans and checks the completion marker before restoring text.
+Cargo links native views and service adapters into the Rust executable. Swift sends command identifiers to Rust and reads menu and card data as JSON. The caller releases each owned C string from the UI bridge with `free`. A per-card queue cancels dismissed jobs independently of the dictation generation counter. A directory lock is acquired before the main app sets up menu items, the global shortcut or input hooks. The worker serializes model processes, masks protected spans and checks the completion marker before restoring text.
 
 ## Build and run
 
@@ -32,9 +32,9 @@ PP masks detected URLs, email addresses and code spans. It splits the result at 
 
 Run `./package.sh` after `make verify`. It verifies the signature, mounts the DMG read-only, tests a ZIP upgrade in a temporary directory and checks both SHA-256 digests in `dist/release/`. The installer preserves quarantine and keeps the previous app in `.pp-update-<pid>-<sequence>/payload/PP.app` under its original parent. To recover manually, quit PP and restore that copy from Finder. Use Command-Shift-Period to show hidden directories.
 
-With registry access, run `oras pull ghcr.io/sigma711/pp:v0.1.0` to retrieve both installers and SHA256SUMS from GitHub Packages. Run `shasum -a 256 -c SHA256SUMS` in the download directory containing both files.
+With registry access, run `oras pull ghcr.io/sigma711/pp:v0.1.1` to retrieve both installers and SHA256SUMS from GitHub Packages. Run `shasum -a 256 -c SHA256SUMS` in the download directory containing both files.
 
-For each release, add a version heading to [the changelog](../CHANGELOG.md) and list only that version’s New features, Improvements and Bug fixes. Use an explicit empty entry when a category has no changes. Run `./scripts/release-notes.sh v0.1.0` with the intended tag to preview the exact notes. Update the direct download link in README.md. The [release workflow](../.github/workflows/release.yml) runs manually on main. Run `make verify` on a physical Apple silicon Mac first. Enter the tested commit from `git rev-parse HEAD` as `verified_commit`. The workflow requires that commit, the version tag and main to match. It repeats `make smoke` and packages once. Hosted runners can exceed the 90-second limit per section during long translations. It pushes the files to GHCR, compares the registry manifest with the archive digest and attaches the same files to GitHub Releases.
+For each release, add a version heading to [the changelog](../CHANGELOG.md) and list only that version’s New features, Improvements and Bug fixes. Use an explicit empty entry when a category has no changes. Run `./scripts/release-notes.sh v0.1.1` with the intended tag to preview the exact notes. The [release workflow](../.github/workflows/release.yml) runs manually on main. Run `make verify` on a physical Apple silicon Mac first. Enter the tested commit from `git rev-parse HEAD` as `verified_commit`. The tested commit must match the tag. Only workflow changes may follow it on main. It repeats `make smoke` and packages once. Hosted runners can exceed the 90-second limit per section during long translations. It pushes the files to GHCR, compares the registry manifest with the archive digest and attaches the same files to GitHub Releases.
 
 ## Before a release
 
@@ -51,3 +51,8 @@ Use a disposable macOS account for stateful tests. Record the OS, keyboard type 
 | Enable login, sign out and sign back in | One menu item and no main window. |
 | Toggle optional mapping and quit, then repeat with uninstall | Existing mappings survive. Only the running bundle goes to Trash. |
 | Change display scale and appearance and test each screen edge | Controls remain accessible. Long content scrolls without moving the header. |
+| Reopen PP from Finder and race a second launch | One menu item and one main process. Quit and verify a subsequent launch works. |
+| Select two paragraphs in TextEdit, use Services and then the custom shortcut | The full selection translates. The previous clipboard value is unchanged. |
+| Pin a pending result, translate again and choose Close All Translations | Both cards close and late results stay hidden. |
+| Turn automatic checks off, then on | The frequency picker hides, then returns. Downloading and restarting remain separate decisions. |
+| Test both dictation modes before, during and after recording | Only recording cats smile. The translated mode keeps its long whiskers. |

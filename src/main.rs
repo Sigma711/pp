@@ -1,10 +1,12 @@
 mod access;
 mod app;
 mod chunk;
+mod instance;
 mod lifecycle;
 mod menu;
 mod permissions;
 mod platform;
+mod routes;
 mod translate;
 mod update;
 mod voice;
@@ -61,6 +63,17 @@ fn main() -> ExitCode {
         Some("--self-test") => smoke(),
         Some("--test-document") => args.next().and_then(document),
         _ => {
+            let Some(directory) = lifecycle::support_directory() else {
+                return ExitCode::FAILURE;
+            };
+            let _owner = match instance::acquire(&directory) {
+                Ok(Some(owner)) => owner,
+                Ok(None) => return ExitCode::SUCCESS,
+                Err(error) => {
+                    eprintln!("Cannot acquire the PP instance lock: {error}");
+                    return ExitCode::FAILURE;
+                }
+            };
             platform::run();
             Some(())
         }

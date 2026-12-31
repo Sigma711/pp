@@ -52,8 +52,19 @@ fn mask(input: &str) -> (String, Vec<(&str, String)>) {
 
 /// Translates a request using the engine installed under `root`.
 pub fn run(id: u64, root: &Path, text: &str, lang: &str, context: bool) -> Option<String> {
+    run_until(root, text, lang, context, || {
+        REQUEST.load(Ordering::SeqCst) != id
+    })
+}
+
+pub fn run_until(
+    root: &Path,
+    text: &str,
+    lang: &str,
+    context: bool,
+    stale: impl Fn() -> bool,
+) -> Option<String> {
     let _lock = WORKER.lock().ok()?;
-    let stale = || REQUEST.load(Ordering::SeqCst) != id;
     if stale()
         || text.contains(TOKEN_PREFIX)
         || text.contains("<|")
@@ -90,7 +101,7 @@ pub fn run(id: u64, root: &Path, text: &str, lang: &str, context: bool) -> Optio
             output.push_str(literals[0].0);
         } else {
             let prompt = prompt_for(source, lang, &history);
-            let raw = run_engine(root, &prompt, stale)?;
+            let raw = run_engine(root, &prompt, &stale)?;
             let translated = raw.trim().strip_suffix(END_OF_TEXT)?.trim();
             if translated.is_empty() || translated.contains('\0') {
                 return None;

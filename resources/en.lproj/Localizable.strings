@@ -52,3 +52,16 @@
 "Verifying Download…" = "Verifying Download…";
 "Pin" = "Pin";
 "Unpin" = "Unpin";
+"Translate Selected Text" = "Translate Selected Text";
+"Close All Translations" = "Close All Translations";
+"Settings" = "Settings";
+"Dictation" = "Dictation";
+"Permissions" = "Permissions";
+"No readable selection. Select text and try again." = "No readable selection. Select text and try again.";
+"Finish dictation before translating." = "Finish dictation before translating.";
+"Expand Original" = "Expand Original";
+"Collapse Original" = "Collapse Original";
+"Translating…" = "Translating…";
+"Automatic" = "Automatic";
+"Translate Dictation" = "Translate Dictation";
+"Finishing dictation…" = "Finishing dictation…";

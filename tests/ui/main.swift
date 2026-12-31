@@ -116,7 +116,94 @@ private struct PanelTests {
         }
     }
 
+    private mutating func checkWindows() {
+        var closed: [UInt64] = []
+        let deck = CardDeck(present: { _ in }, dismissed: { closed.append($0) })
+        let point = NSPoint(x: 400, y: 400)
+        func open(_ id: UInt64) -> Bubble {
+            deck.show(
+                CardContent(
+                    id: id, title: "Translation", original: "Hello", body: "你好",
+                    note: "", loading: false), at: point)
+        }
+        let first = open(1)
+        check(first.contentView?.acceptsFirstMouse(for: nil) == true, "inactive panel must accept pin click")
+        first.state.togglePin?()
+        let second = open(2)
+        check(deck.count == 2 && deck.transient == 2, "new lookup replaced a pinned card")
+        check(first.frame.origin != second.frame.origin, "new result covers the pinned card")
+        deck.dismissOutside(second)
+        check(deck.transient == 2, "pin click removed its own window")
+        second.state.togglePin?()
+        check(deck.transient == nil && deck.count == 2, "two pins must coexist")
+        _ = open(3)
+        _ = open(4)
+        check(closed == [3] && deck.count == 3, "only replace the transient card")
+        first.state.togglePin?()
+        check(deck.transient == 1 && closed == [3, 4], "unpin must replace previous transient")
+        deck.dismissOutside(nil)
+        check(deck.count == 1 && closed == [3, 4, 1], "outside click must keep pinned results")
+        (second.contentView as? NSHostingView<Card>)?.rootView.close()
+        deck.close(2)
+        check(deck.count == 0 && closed == [3, 4, 1, 2], "close pinned card exactly once")
+        _ = open(6)
+        deck.togglePin(6)
+        _ = open(7)
+        deck.hide()
+        check(deck.count == 0 && closed.suffix(2).sorted() == [6, 7], "dismiss all once")
+        check(!first.isVisible && !second.isVisible, "offscreen panels became visible")
+    }
+
+    private mutating func checkUpdates() {
+        let deck = CardDeck(present: { _ in }, dismissed: { _ in })
+        let point = NSPoint(x: 400, y: 600)
+        func show(_ original: String, _ body: String = "", loading: Bool = true) -> Bubble {
+            deck.show(
+                CardContent(
+                    id: 5, title: "Translation", original: original,
+                    body: body, note: "Definition", loading: loading), at: point)
+        }
+        let bubble = show("one\ntwo")
+        guard let host = bubble.contentView as? NSHostingView<Card> else {
+            check(false, "missing card")
+            return
+        }
+        check(!host.rootView.canExpand, "two lines fit")
+        let compact = bubble.frame.height
+        check(compact > 100 && bubble.frame.width == 360, "loading panel has no usable frame")
+        _ = show("one\ntwo", "你好", loading: false)
+        check(abs(bubble.frame.height - compact) <= 3, "loading placeholder shifts the definition")
+        _ = show("one\ntwo", loading: false)
+        check(host.rootView.copyText == "Definition", "dictionary fallback lost its copy action")
+        let source = String(repeating: "A long source line. ", count: 100)
+        _ = show(source)
+        check(host.rootView.canExpand && bubble.frame.height < 260, "long original must start folded")
+        deck.togglePin(5)
+        bubble.setFrameOrigin(NSPoint(x: 180, y: 360))
+        let before = bubble.frame
+        bubble.state.toggleOriginal()
+        check(bubble.frame.height > before.height + 60, "expansion did not resize the panel")
+        let expanded = bubble.frame
+        let updated = show(source, "Result", loading: false)
+        check(updated === bubble && updated.contentView === host, "refresh replaced scroll container")
+        check(updated.state.expanded && updated.state.pinned, "refresh lost expansion or pin")
+        check(
+            updated.frame.minX == expanded.minX && updated.frame.maxY == expanded.maxY,
+            "refresh moved the dragged panel")
+        check(host.rootView.copyText == "Result", "copy prefers translation")
+        deck.hide()
+    }
+
     mutating func run() {
+        let icons = [false, true].flatMap { translated in
+            [false, true].map { NSImage.pipi(translated: translated, recording: $0) }
+        }
+        check(
+            icons.allSatisfy { $0.isTemplate && $0.size == NSSize(width: 28, height: 18) },
+            "status icons must not shift the menu")
+        check(Set(icons.compactMap { $0.tiffRepresentation }).count == 4, "four distinct dictation states")
+        checkUpdates()
+        checkWindows()
         for appearance: NSAppearance.Name in [.aqua, .darkAqua] {
             panel.appearance = NSAppearance(named: appearance)
             let view = host(Report(text: "Local translation"))

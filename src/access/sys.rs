@@ -45,6 +45,15 @@ unsafe extern "C" {
         encoding: u32,
         external: u8,
     ) -> Ref;
+    pub fn CFStringTokenizerCreate(
+        allocator: Ref,
+        text: Ref,
+        range: Range,
+        options: usize,
+        locale: Ref,
+    ) -> Ref;
+    pub fn CFStringTokenizerAdvanceToNextToken(tokenizer: Ref) -> usize;
+    pub fn CFStringTokenizerGetCurrentTokenRange(tokenizer: Ref) -> Range;
     pub fn CFStringGetLength(value: Ref) -> isize;
     pub fn CFStringCompare(left: Ref, right: Ref, options: usize) -> isize;
     pub fn CFStringGetBytes(

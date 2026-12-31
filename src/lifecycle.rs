@@ -140,6 +140,10 @@ mod native {
             .ok_or(mapping::LOCK_ERROR)
     }
 
+    pub fn support_directory() -> Option<PathBuf> {
+        mapping_directory().ok()
+    }
+
     pub fn login_status() -> i32 {
         match Mac.login_status() {
             LoginStatus::Enabled => 1,

@@ -6,6 +6,7 @@ const MAX_ASSET_BYTES: u64 = 4 * 1024 * 1024 * 1024;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Release {
+    pub notes: String,
     pub version: String,
     pub url: String,
     pub size: u64,
@@ -14,6 +15,7 @@ pub struct Release {
 
 #[derive(Deserialize)]
 struct Latest {
+    body: Option<String>,
     tag_name: String,
     draft: bool,
     prerelease: bool,
@@ -61,6 +63,7 @@ pub fn parse(bytes: &[u8], current: &str) -> Result<Option<Release>, ()> {
         .to_ascii_lowercase();
 
     Ok(Some(Release {
+        notes: latest.body.unwrap_or_default(),
         version: version.to_owned(),
         url,
         size: asset.size,
@@ -131,12 +134,28 @@ mod tests {
         assert_eq!(
             read(&latest(), "1.9.20"),
             Ok(Some(Release {
+                notes: String::new(),
                 version: "1.10.2".into(),
                 url: URL.into(),
                 size: 220_000_000,
                 sha256: SHA.into(),
             })),
         );
+    }
+
+    #[test]
+    fn carries_the_release_body_even_when_notes_are_optional() {
+        let mut document = latest();
+        for (body, expected) in [
+            (
+                json!("### New features\n- Hello"),
+                "### New features\n- Hello",
+            ),
+            (Value::Null, ""),
+        ] {
+            document["body"] = body;
+            assert_eq!(read(&document, "1.0.0").unwrap().unwrap().notes, expected);
+        }
     }
 
     #[test]

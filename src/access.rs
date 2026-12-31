@@ -41,6 +41,11 @@ pub fn trusted() -> bool {
     unsafe { sys::AXIsProcessTrusted() != 0 }
 }
 
+/// Read the current selection only in response to an explicit user command.
+pub fn selected_text() -> Option<String> {
+    ax::selection()
+}
+
 pub fn request_permission() {
     if !main_thread() {
         return;

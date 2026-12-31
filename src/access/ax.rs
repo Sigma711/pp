@@ -204,15 +204,34 @@ fn can_replace_value(element: &Cf) -> bool {
         && settable(element, "AXSelectedTextRange")
 }
 
+pub(super) fn selection_from(element: &Cf) -> Option<String> {
+    let nonempty = |text: &String| !text.trim().is_empty();
+    string(element, "AXSelectedText")
+        .filter(nonempty)
+        .or_else(|| {
+            let range = attribute(element, "AXSelectedTextMarkerRange")?;
+            parameterized(element, "AXStringForTextMarkerRange", &range)?
+                .string()
+                .filter(nonempty)
+        })
+        .or_else(|| {
+            let range = attribute(element, "AXSelectedTextRange")?;
+            if range.get_type() != unsafe { sys::AXValueGetTypeID() } {
+                return None;
+            }
+            parameterized(element, "AXStringForRange", &range)?
+                .string()
+                .filter(nonempty)
+        })
+}
+
 pub(super) fn selection() -> Option<String> {
     let element = focused()?;
-    if let Some(text) = string(&element, "AXSelectedText").filter(|text| !text.trim().is_empty()) {
-        return Some(text);
+    if pid(&element)? as u32 == std::process::id() {
+        return None;
     }
-    let range = attribute(&element, "AXSelectedTextMarkerRange")?;
-    parameterized(&element, "AXStringForTextMarkerRange", &range)?
-        .string()
-        .filter(|text| !text.trim().is_empty())
+    let text = selection_from(&element)?;
+    focused()?.equal(&element).then_some(text)
 }
 
 /// A focused, editable text target captured on the main thread.

@@ -4,7 +4,7 @@
 
 **Translate a passage. Dictate into the app you already use.** PP lives in your Mac’s menu bar. Translation and dictation run on your device. No account or API key is required.
 
-[**Download PP for Mac ↓**](https://github.com/Sigma711/pp/releases/download/v0.1.0/PP-0.1.0-macOS-arm64.dmg) · [What’s new](https://github.com/Sigma711/pp/releases/latest) · [Troubleshooting](#if-something-goes-wrong)
+[**Download PP for Mac ↓**](https://github.com/Sigma711/pp/releases/latest) · [What’s new](https://github.com/Sigma711/pp/releases/latest) · [Troubleshooting](#if-something-goes-wrong)
 
 Apple silicon • macOS 27 or later • About 1.4 GB, including the translation model
 
@@ -25,23 +25,31 @@ The first release is ad hoc signed and has not been notarized by Apple. If macOS
 
 ## Try your first translation
 
-Copy **Good morning**. Click the cat, choose **Translate to** and select a language. Click the cat again and choose **Translate Clipboard**. The translation appears near your pointer. Click the copy icon to copy it. Click outside the card to dismiss it.
+Select **Good morning** in TextEdit. Right-click and choose **Services → Translate with PP**. If your app hides Services, try its application menu. For text you already copied, choose **Translate Clipboard** from the cat menu.
 
-**Keep a translation in sight** · Click the pin to keep the card above other apps while you read. Click **×** to close a pinned card or unpin it to restore click-away dismissal. Starting another lookup or dictation replaces the current card. For long passages, move the pointer over the card to reveal the scrollbar. Drag it or scroll with two fingers.
+**Translate in place.** Click the cat and choose **Translate Selected Text**. Approve Accessibility access if needed, then return to the text and try again. To assign a shortcut, open **Settings** and click **Record Shortcut…**. It starts unassigned. Neither action simulates Copy or falls back to an old clipboard item.
 
-This works without enabling Accessibility or the microphone. The default target is Chinese. Choose **Interface Language** to change the menus independently. PP supports English, Simplified Chinese, Traditional Chinese, Spanish and French.
+**Choose the language.** In **Translate to → Automatic**, Chinese translates to English and other languages translate to Chinese. In **Settings**, change the default or add a source language and choose its target. A specific rule wins over the default. Selecting a fixed target in the menu overrides the rules until you choose Automatic or edit a rule. Detection runs on your Mac and can be ambiguous for short words or mixed languages.
+
+**Keep several results.** Pin a translation, drag its header to one side and translate another passage. Click outside to dismiss only the temporary result. Use **×** on a pinned card or choose **Close All Translations** from the cat menu. Long originals start collapsed above the translation. Hover to reveal a scrollbar when the result overflows.
+
+**Find more controls.** Open **Settings → More Settings** for dictation, permissions, long-text context, interface language and removal. Menus and windows support English, Simplified Chinese, Traditional Chinese, Spanish and French.
 
 ## Look up a word or dictate
 
 | I want to… | What to do |
 | --- | --- |
-| Translate a word without copying | Choose **Allow Accessibility Access…**. In the settings page that opens, turn on **PP**. If missing, click **+** and choose PP from Applications. PP checks for approval for two minutes. After that, click the cat to reconnect. |
+| Translate a word without copying | Open **Settings → More Settings → Permissions → Allow Accessibility Access…**. In the settings page that opens, turn on **PP**. If missing, click **+** and choose PP from Applications. PP checks for approval for two minutes. After that, click the cat to reconnect. |
 | Look up a word | In a supported app, Control-click a word and choose **Look Up**, or use the trackpad gesture you use for Look Up. Selecting text on its own does nothing. |
-| Type by speaking | Enable Accessibility as above. Choose **Allow Microphone & Speech Recognition…** and approve both requests. Pick **Dictation Language** to match what you speak. Click a text field and tap **F5** to begin. Tap **F5** again to insert the transcript. |
-| Speak one language and type another | Select the output under **Translate to**, then choose **Dictate and Translate to**. To switch back, choose **Dictate Without Translating**. |
-| Translate a long document | Copy the passage and choose **Translate Clipboard**. PP translates it in sections. Leave **Use Previous Context in Long Texts** on for continuity. Turn it off for unrelated passages. Closing the card cancels remaining work. |
+| Type by speaking | Enable Accessibility as above. Under **Permissions**, choose **Allow Microphone & Speech Recognition…** and approve both requests. Under **Dictation**, pick **Dictation Language** to match what you speak. Click a text field and tap **F5** to begin. Tap **F5** again to insert the transcript. |
+| Speak one language and type another | Select the output under **Translate to**, then open **Settings → More Settings → Dictation → Dictate and Translate to**. To switch back, choose **Dictate Without Translating**. |
+| Translate a long document | Select the passage and choose **Translate Selected Text**. PP translates it in sections. Leave **Use Previous Context in Long Texts** on for continuity. Turn it off for unrelated passages. Closing the card cancels remaining work. |
+
+The cat has short whiskers and a smile while recording original speech. For translated dictation, the cat has long whiskers and smiles only during recording.
 
 ## If something goes wrong
+
+- **Only the macOS dictionary appears.** Check PP under **System Settings → Privacy & Security → Accessibility**. Open the cat menu to reconnect. Some apps do not expose their Look Up popover. Try the selection command or Services instead.
 
 - **No window appeared.** Look for the cat in the menu bar. Click it to see the commands.
 - **F5 starts Apple Dictation.** In PP, choose **Remap Microphone Key to F5…** and confirm. PP restores its mapping when you quit. Avoid other remapping tools while this is enabled.
@@ -52,15 +60,15 @@ This works without enabling Accessibility or the microphone. The default target 
 
 ## Updates, startup and removal
 
-- **Update** · Click **Check for Updates…**. Open the cat menu again to read the release notes, download or cancel. When ready, choose **Install … and Restart**. Finish dictation and recover any uninserted text first. If the app cannot replace itself, quit PP and repeat the DMG installation.
-- **Start with your Mac** · Turn on **Open at Login**. Approve PP in Login Items if prompted. This refers to signing in to your Mac. There is no PP account.
-- **Uninstall** · Choose **Uninstall PP → Move to Trash and Clear Settings**. This removes the running copy and its model, clears preferences, disables launch at login and restores PP’s keyboard mapping. Other copies remain on disk.
+- **Update** · Open **About PP** to see the version, release notes and update status. PP checks daily by default. Under **Settings**, choose hourly, daily or weekly, or turn off automatic checks to hide the frequency picker. Automatic downloads are off by default. When a download is verified, choose whether to install and restart or wait. A deferred download is cleared when you quit.
+- **Start with your Mac** · Turn on **Settings → Open at Login**. Approve PP in Login Items if prompted. This refers to signing in to your Mac. There is no PP account.
+- **Uninstall** · Choose **Settings → More Settings → Uninstall PP → Move to Trash and Clear Settings**. This removes the running copy and its model, clears preferences, disables launch at login and restores PP’s keyboard mapping. Other copies remain on disk.
 
 ## What stays on your Mac
 
 PP reads the clipboard only when you choose the clipboard command. It keeps no translation history. The last uninserted result stays in memory until copied, discarded, replaced or the app exits. The model exits after each section. macOS Look Up may briefly appear and may contact Apple before PP receives a result. Choose **Translate Clipboard** to avoid the system Look Up step.
 
-Only user-requested update checks, downloads and release notes use GitHub. They do not include your translations, voice recordings or clipboard text.
+Update checks and downloads contact GitHub. Turn off automatic checks and downloads for manual updates only. They do not include your translations, voice recordings or clipboard text.
 
 ## For developers
 

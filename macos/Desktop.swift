@@ -2,6 +2,7 @@ import AppKit
 import CoreServices
 import Darwin
 import Foundation
+import NaturalLanguage
 
 @MainActor
 private final class DesktopAction: NSMenuItem {
@@ -20,13 +21,6 @@ private final class DesktopAction: NSMenuItem {
 
 @MainActor
 private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    private struct CardContent: Decodable {
-        let title: String
-        let original: String
-        let body: String
-        let note: String
-    }
-
     private struct MenuEntry: Decodable {
         let title: String
         let action: String?
@@ -36,14 +30,18 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private let handler: @convention(c) (UnsafePointer<CChar>) -> Void
-    private let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let status = NSStatusBar.system.statusItem(withLength: 32)
     private let menu = NSMenu()
+    private var recording = false
+    private var translating = false
     private lazy var toast = Bubble()
-    private var panel: Bubble?
-    private var panelAnchor = NSPoint.zero
+    private(set) lazy var cards: CardDeck = CardDeck { [weak self] id in
+        guard let self else { return }
+        if self.cards.count == 0 { self.stopMonitoring() }
+        self.send("dismiss:\(id)")
+    }
     private var outsideClick: Any?
     private var localClick: Any?
-    private var cardState = CardState()
 
     init(handler: @escaping @convention(c) (UnsafePointer<CChar>) -> Void) {
         self.handler = handler
@@ -57,12 +55,39 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.autoenablesItems = false
         menu.delegate = self
         status.menu = menu
+        NSApp.servicesProvider = self
+        Shortcut.shared.start { [weak self] in self?.send($0) }
         send("launch")
     }
 
+    @objc(translateSelection:userData:error:)
+    func translateSelection(
+        _ pasteboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>
+    ) {
+        guard let text = pasteboard.string(forType: .string),
+            !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !text.utf8.contains(0)
+        else {
+            report(T("No readable selection. Select text and try again."))
+            return
+        }
+        send("service:" + text)
+    }
+
+    func preferences(_ json: String, _ mode: String) {
+        Preferences.shared.update(json, mode: mode) { [weak self] action in
+            self?.send(action)
+            DispatchQueue.main.async { self?.send("preferences.refresh") }
+        }
+    }
+
+    func updates(_ json: String, _ mode: String) {
+        About.shared.update(json, mode: mode) { [weak self] in self?.send($0) }
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
+        Shortcut.shared.stop()
         send("quit")
-        hide()
+        cards.hide()
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) { send("menu") }
@@ -71,10 +96,15 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let entries = try? JSONDecoder().decode([MenuEntry].self, from: Data(json.utf8)) else {
             return false
         }
-        let actions = entries.flatMap { $0.children ?? [] }.compactMap { $0.action }
-        return actions.filter { $0.hasPrefix("target:") }.count == 102
+        func flatten(_ items: [MenuEntry]) -> [MenuEntry] {
+            items + items.flatMap { flatten($0.children ?? []) }
+        }
+        let all = flatten(entries)
+        let actions = all.compactMap { $0.action }
+        return actions.filter { $0.hasPrefix("target:") }.count == 103
             && actions.filter { $0.hasPrefix("interfaceLanguage:") }.count == 6
-            && !entries.contains { $0.title.contains("%@") }
+            && !all.contains { $0.title.contains("%@") }
+            && actions.contains("selection") && actions.contains("update.about")
     }
 
     func updateMenu(_ json: String) {
@@ -105,6 +135,10 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 item.toolTip = entry.title
                 item.title = String(entry.title.prefix(41)) + "…"
             }
+            if entry.action == "selection", let icon = NSApp.applicationIconImage.copy() as? NSImage {
+                icon.size = NSSize(width: 18, height: 18)
+                item.image = icon
+            }
             item.representedObject = entry.action
             item.isEnabled = entry.enabled
             switch entry.state {
@@ -116,15 +150,15 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    func updateProgress(_ text: String) {
-        menu.items.first { ($0.representedObject as? String) == "update.progress" }?.title = text
-        status.button?.toolTip = text
-    }
-
     func updateStatus(tooltip: String, symbol: String) {
-        let label = tooltip.isEmpty ? T("PP · Look Up & Dictate") : tooltip
-        let image = symbol.isEmpty ? nil : NSImage(systemSymbolName: symbol, accessibilityDescription: label)
-        status.button?.image = image ?? .pipi()
+        if symbol == "mic" || symbol.isEmpty {
+            translating = UserDefaults.standard.bool(forKey: "translated")
+        }
+        recording = symbol == "recording"
+        let label =
+            tooltip.isEmpty ? T(translating ? "Translate Dictation" : "Dictate Without Translating") : tooltip
+        status.button?.image = .pipi(translated: translating, recording: recording)
+        status.button?.setAccessibilityLabel(label)
         status.button?.toolTip = label
     }
 
@@ -133,51 +167,28 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func report(_ text: String) {
-        updateStatus(tooltip: text, symbol: "")
         toast.report(text, near: status.button)
     }
 
     func show(_ json: String) {
         guard let content = try? JSONDecoder().decode(CardContent.self, from: Data(json.utf8)) else { return }
-        let bubble: Bubble
-        if let panel {
-            bubble = panel
-        } else {
-            bubble = Bubble()
-            panel = bubble
-            panelAnchor = NSEvent.mouseLocation
-            let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
-            outsideClick = NSEvent.addGlobalMonitorForEvents(matching: clicks) {
-                [weak self] _ in
-                MainActor.assumeIsolated { self?.dismissOutside(inside: false) }
-            }
-            localClick = NSEvent.addLocalMonitorForEvents(matching: clicks) { [weak self] event in
-                MainActor.assumeIsolated {
-                    self?.dismissOutside(inside: event.window === self?.panel)
-                }
-                return event
-            }
+        cards.show(content, at: NSEvent.mouseLocation)
+        guard localClick == nil else { return }
+        let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        outsideClick = NSEvent.addGlobalMonitorForEvents(matching: clicks) { [weak self] _ in
+            MainActor.assumeIsolated { self?.cards.dismissOutside(nil) }
         }
-        bubble.show(
-            Card(
-                title: content.title, original: content.original, bodyText: content.body, note: content.note,
-                close: { [weak self] in self?.send("close") }, state: cardState
-            ), at: panelAnchor)
+        localClick = NSEvent.addLocalMonitorForEvents(matching: clicks) { [weak self] event in
+            MainActor.assumeIsolated { self?.cards.dismissOutside(event.window) }
+            return event
+        }
     }
 
-    private func dismissOutside(inside: Bool) {
-        if panel != nil && cardState.shouldDismiss(inside: inside) { send("close") }
-    }
-
-    func hide() {
+    private func stopMonitoring() {
         if let localClick { NSEvent.removeMonitor(localClick) }
         localClick = nil
-        cardState = CardState()
         if let outsideClick { NSEvent.removeMonitor(outsideClick) }
         outsideClick = nil
-        panel?.orderOut(nil)
-        panel?.contentView = nil
-        panel = nil
     }
 }
 
@@ -221,14 +232,20 @@ public func call(
     case "notice": desktop?.notice(key)
     case "toast": desktop?.report(key)
     case "show": desktop?.show(key)
-    case "hide": desktop?.hide()
+    case "hide": desktop?.cards.hide()
+    case "dismissCard":
+        if let id = UInt64(key) { desktop?.cards.close(id) }
+    case "count": return duplicate(String(desktop?.cards.count ?? 0))
+    case "transient": return duplicate(desktop?.cards.transient.map(String.init) ?? "")
     case "validateMenu": return duplicate(Desktop.validateMenu(key) ? "1" : "0")
     case "menu": desktop?.updateMenu(key)
-    case "progress": desktop?.updateProgress(key)
-    case "notes":
-        if let url = URL(string: "https://github.com/Sigma711/pp/releases/tag/v" + key) {
-            NSWorkspace.shared.open(url)
-        }
+    case "updates": desktop?.updates(key, value)
+    case "preferences": desktop?.preferences(key, value)
+    case "recordingShortcut": return duplicate(Shortcut.shared.isRecording ? "1" : "0")
+    case "shortcut": Shortcut.shared.record()
+    case "clearShortcut": Shortcut.shared.clear()
+    case "shortcutLabel": return duplicate(Shortcut.shared.label)
+    case "detect": return duplicate(detectLanguage(key))
     case "privacy":
         guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?" + key)
         else { return nil }
@@ -263,4 +280,11 @@ private func writePreference(_ key: String, _ value: String) {
     case "interfaceLanguage" where value.isEmpty: prefs.removeObject(forKey: key)
     default: prefs.set(value, forKey: key)
     }
+}
+
+private func detectLanguage(_ text: String) -> String {
+    let language = NLLanguageRecognizer.dominantLanguage(for: text)?.rawValue ?? ""
+    if language == "zh-Hans" || language == "zh-Hant" { return "zh" }
+    if language == "fil" { return "tl" }
+    return language
 }

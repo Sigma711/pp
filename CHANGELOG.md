@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.1
+
+### ✨ New features
+
+- **Translate a selection.** Select text and use the cat menu, a shortcut you choose or **Services → Translate with PP** in a supported app. Your clipboard stays intact.
+- **Keep several translations open.** Pin cards side by side, drag them into place and close them together from the cat menu.
+- **Choose language pairs.** Automatic mode translates Chinese into English and other languages into Chinese. Customize the default and add exceptions in Settings.
+- **Manage updates.** About PP shows the installed version, release notes and update progress. Settings lets you change the daily check schedule or turn it off. Optional automatic downloads still require confirmation to install.
+
+### 🛠 Improvements
+
+- The menu bar cat now shows the dictation mode with whiskers and smiles while recording.
+- The menu keeps translation commands close at hand. Settings groups language rules, the selection shortcut, login and updates.
+- Long originals stay above the translation. Expand the two-line preview to read the whole passage.
+
+### 🩹 Bug fixes
+
+- Repeated launches share one main instance.
+- Dictionary definitions keep their size while the local translation arrives.
+- Look Up waits for a dictionary that loads slowly and avoids translating a whole selection as a word.
+- Starting another lookup or dictating no longer discards a pinned result.
+
 ## 0.1.0
 
 **First public release** · Apple silicon · macOS 27 or later · No account required

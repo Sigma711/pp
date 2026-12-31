@@ -6,7 +6,7 @@ func table(_ name: String, _ language: String) throws -> [String: String] {
     return try PropertyListSerialization.propertyList(from: data, format: nil) as! [String: String]
 }
 
-for name in ["Localizable", "Errors", "InfoPlist"] {
+for name in ["Localizable", "Errors", "Updates", "Preferences", "Shortcut", "ServicesMenu", "InfoPlist"] {
     let base = try table(name, "en")
     precondition(!base.isEmpty)
     for language in I18n.supported {
@@ -16,7 +16,7 @@ for name in ["Localizable", "Errors", "InfoPlist"] {
             precondition(!value.isEmpty)
             precondition(
                 value.components(separatedBy: "%@").count == base[key]!.components(separatedBy: "%@").count)
-            if name != "InfoPlist" {
+            if name != "InfoPlist" && name != "ServicesMenu" {
                 precondition(
                     I18n.string(key, language: language) == value,
                     "Wrong translation for \(key) in \(language)")

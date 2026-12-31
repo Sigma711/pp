@@ -16,9 +16,11 @@ enum I18n {
         guard let path = Bundle.main.path(forResource: language, ofType: "lproj"),
             let bundle = Bundle(path: path)
         else { return key }
-        let value = bundle.localizedString(forKey: key, value: "__missing__", table: "Localizable")
-        return value == "__missing__"
-            ? bundle.localizedString(forKey: key, value: key, table: "Errors") : value
+        for table in ["Localizable", "Errors", "Updates", "Preferences", "Shortcut"] {
+            let value = bundle.localizedString(forKey: key, value: "__missing__", table: table)
+            if value != "__missing__" { return value }
+        }
+        return key
     }
 }
 

@@ -262,6 +262,7 @@ mod tests {
 
     fn archive(size: u64, sha256: &str) -> Release {
         Release {
+            notes: String::new(),
             version: "1.2.3".into(),
             url: "https://example.invalid".into(),
             size,

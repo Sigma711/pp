@@ -52,3 +52,16 @@
 "Verifying Download…" = "正在验证下载文件…";
 "Pin" = "固定";
 "Unpin" = "取消固定";
+"Translate Selected Text" = "翻译选中文本";
+"Close All Translations" = "关闭所有翻译窗口";
+"Settings" = "设置";
+"Dictation" = "语音输入";
+"Permissions" = "权限管理";
+"No readable selection. Select text and try again." = "无法读取选区，请重新选择文本后再试。";
+"Finish dictation before translating." = "请先结束听写，再翻译选中文本。";
+"Expand Original" = "展开原文";
+"Collapse Original" = "收起原文";
+"Translating…" = "翻译中…";
+"Automatic" = "自动";
+"Translate Dictation" = "翻译后输入";
+"Finishing dictation…" = "正在整理听写内容…";

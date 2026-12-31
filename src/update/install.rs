@@ -347,11 +347,7 @@ struct Restart {
 
 impl Restart {
     fn open_app(app: &Path) -> Result<Self, ()> {
-        Self::new([
-            OsStr::new("/usr/bin/open"),
-            OsStr::new("-n"),
-            app.as_os_str(),
-        ])
+        Self::new([OsStr::new("/usr/bin/open"), app.as_os_str()])
     }
 
     fn new<'a>(arguments: impl IntoIterator<Item = &'a OsStr>) -> Result<Self, ()> {

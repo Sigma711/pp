@@ -1,0 +1,13 @@
+"Translation Rules" = "翻譯方向";
+"Any language" = "任何語言";
+"Add source language" = "加入原文語言";
+"Specific languages take priority. Chinese includes Simplified and Traditional." = "優先使用個別設定的翻譯方向。中文包含簡體和繁體。";
+"Record Shortcut…" = "錄製快速鍵…";
+"Clear shortcut" = "清除快速鍵";
+"General" = "一般";
+"Check automatically" = "自動檢查更新";
+"Frequency" = "檢查頻率";
+"Updates" = "軟體更新";
+"Target for %@" = "%@的目標語言";
+"Remove language" = "移除此語言設定";
+"More Settings" = "更多設定";

@@ -52,3 +52,16 @@
 "Verifying Download…" = "正在驗證下載檔案⋯";
 "Pin" = "釘選";
 "Unpin" = "取消釘選";
+"Translate Selected Text" = "翻譯所選文字";
+"Close All Translations" = "關閉所有翻譯視窗";
+"Settings" = "設定";
+"Dictation" = "聽寫";
+"Permissions" = "權限管理";
+"No readable selection. Select text and try again." = "無法讀取所選文字，請重新選取後再試。";
+"Finish dictation before translating." = "請先結束聽寫，再翻譯所選文字。";
+"Expand Original" = "展開原文";
+"Collapse Original" = "收合原文";
+"Translating…" = "翻譯中…";
+"Automatic" = "自動";
+"Translate Dictation" = "翻譯後輸入";
+"Finishing dictation…" = "正在整理聽寫內容…";

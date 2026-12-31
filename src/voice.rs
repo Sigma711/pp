@@ -183,6 +183,12 @@ pub fn stop() {
         Some((id, Phase::Starting)) => complete(id, Err(STOPPED_EARLY.into())),
         Some((id, Phase::Recording)) => {
             audio::finish();
+            #[cfg(not(test))]
+            crate::platform::call(
+                "status",
+                &crate::platform::t("Finishing dictation…"),
+                "finishing",
+            );
             later(FINALIZATION_LIMIT_MS, move || {
                 if is_in_phase(id, Phase::Finishing) {
                     complete(id, Err(TIMED_OUT.into()));

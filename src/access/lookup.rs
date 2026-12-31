@@ -13,10 +13,18 @@ use std::{
 const POPOVER: &str = "AXPopover";
 const DICTIONARY_BUTTON: &str = "lookup.ui.open.dictionary";
 
+const DELAYS_MS: &[i64] = &[150, 200, 400, 600];
+
+struct Pending {
+    generation: usize,
+    popover: Cf,
+    attempt: usize,
+}
+
 pub(super) struct Lookup {
     _workspace: WorkspaceObserver,
     observation: Option<Observation>,
-    pending: Option<(usize, Cf)>,
+    pending: Option<Pending>,
     handled: Option<Cf>,
 }
 
@@ -54,7 +62,7 @@ impl Lookup {
         if self
             .pending
             .as_ref()
-            .is_some_and(|(_, value)| value.equal(&popover))
+            .is_some_and(|pending| pending.popover.equal(&popover))
             || self
                 .handled
                 .as_ref()
@@ -62,12 +70,20 @@ impl Lookup {
         {
             return;
         }
+        self.schedule(popover, 0);
+    }
+
+    fn schedule(&mut self, popover: Cf, attempt: usize) {
         let generation = next_sequence();
-        self.pending = Some((generation, popover));
+        self.pending = Some(Pending {
+            generation,
+            popover,
+            attempt,
+        });
         // Give the remote dictionary view time to populate its accessibility children.
         unsafe {
             sys::dispatch_after_f(
-                sys::dispatch_time(0, 150_000_000),
+                sys::dispatch_time(0, DELAYS_MS[attempt] * 1_000_000),
                 main_queue(),
                 ptr::without_provenance_mut(generation),
                 process_pending,
@@ -76,10 +92,12 @@ impl Lookup {
     }
 
     fn handle(&mut self, generation: usize) -> Option<String> {
-        if self.pending.as_ref()?.0 != generation {
+        if self.pending.as_ref()?.generation != generation {
             return None;
         }
-        let (_, popover) = self.pending.take()?;
+        let Pending {
+            popover, attempt, ..
+        } = self.pending.take()?;
         let pid = self.observation.as_ref()?.pid;
         if !safe_app(pid) || ax::string(&popover, "AXRole").as_deref() != Some(POPOVER) {
             return None;
@@ -88,13 +106,19 @@ impl Lookup {
         if ax::pid(&source) != Some(pid) || !ax::unprotected(&source, true) {
             return None;
         }
-        let headings = dictionary_contents(&popover)?;
-        let selection = nonblank(ax::string(&source, "AXSelectedText")).or_else(ax::selection);
-        let text = lookup_text(selection, headings)?;
+        let text = match resolve(attempt, dictionary_contents(&popover), || {
+            nonblank(ax::selection_from(&source)).or_else(|| nonblank(ax::selection()))
+        }) {
+            Resolution::Retry => {
+                self.schedule(popover, attempt + 1);
+                return None;
+            }
+            Resolution::Done(text) => text?,
+        };
         let cancel = cf_string("AXCancel")?;
-        if secure_input()
-            || frontmost_pid() != Some(pid)
-            || unsafe { sys::AXUIElementPerformAction(popover.raw(), cancel.raw()) } != 0
+        if !safe_app(pid)
+            || !can_present(unsafe { sys::AXUIElementPerformAction(popover.raw(), cancel.raw()) })
+            || !safe_app(pid)
         {
             return None;
         }
@@ -222,6 +246,14 @@ impl Drop for Observation {
     }
 }
 
+fn can_present(cancel_result: i32) -> bool {
+    // Some hosts expose Look Up without implementing AXCancel. Never send an
+    // Escape keystroke, which could dismiss an unrelated window after a focus change.
+    const ACTION_UNSUPPORTED: i32 = -25206;
+    const NOT_IMPLEMENTED: i32 = -25208;
+    matches!(cancel_result, 0 | ACTION_UNSUPPORTED | NOT_IMPLEMENTED)
+}
+
 fn safe_app(pid: sys::Pid) -> bool {
     trusted() && !secure_input() && frontmost_pid() == Some(pid)
 }
@@ -235,6 +267,23 @@ fn enclosing_popover(mut element: Cf) -> Option<Cf> {
         }
     }
     None
+}
+
+fn dictionary_container(role: &str) -> bool {
+    matches!(
+        role,
+        POPOVER
+            | "AXScrollArea"
+            | "AXTable"
+            | "AXRow"
+            | "AXCell"
+            | "AXGroup"
+            | "AXRemoteUIElement"
+            | "AXSplitGroup"
+            | "AXTabGroup"
+            | "AXList"
+            | "AXToolbar"
+    )
 }
 
 fn dictionary_contents(popover: &Cf) -> Option<Vec<String>> {
@@ -252,11 +301,13 @@ fn dictionary_contents(popover: &Cf) -> Option<Vec<String>> {
                 found_button = true;
             }
             Some("AXWebArea") => {
-                if let Some(heading) = nonblank(ax::string(&current, "AXDescription")) {
+                if let Some(heading) = nonblank(ax::string(&current, "AXDescription"))
+                    .or_else(|| nonblank(ax::string(&current, "AXTitle")))
+                {
                     headings.push(heading);
                 }
             }
-            Some(POPOVER | "AXScrollArea" | "AXTable" | "AXRow" | "AXCell" | "AXGroup") => {
+            Some(role) if dictionary_container(role) => {
                 if let Some(children) = ax::attribute(&current, "AXChildren")
                     .filter(|value| value.get_type() == unsafe { sys::CFArrayGetTypeID() })
                 {
@@ -273,14 +324,57 @@ fn dictionary_contents(popover: &Cf) -> Option<Vec<String>> {
     found_button.then_some(headings)
 }
 
+#[derive(Debug, PartialEq)]
+enum Resolution {
+    Retry,
+    Done(Option<String>),
+}
+
+fn resolve(
+    attempt: usize,
+    contents: Option<Vec<String>>,
+    selection: impl FnOnce() -> Option<String>,
+) -> Resolution {
+    if attempt + 1 < DELAYS_MS.len() && !contents.iter().flatten().any(|heading| is_word(heading)) {
+        return Resolution::Retry;
+    }
+    Resolution::Done(contents.and_then(|headings| lookup_text(selection(), headings)))
+}
+
 fn nonblank(text: Option<String>) -> Option<String> {
     let text = text?;
     let trimmed = text.trim();
     (!trimmed.is_empty()).then(|| trimmed.to_owned())
 }
 
+// Whitespace alone cannot distinguish a word from a sentence in Chinese or Japanese.
+fn is_word(text: &str) -> bool {
+    if text.chars().take(65).count() > 64 || !text.chars().any(char::is_alphabetic) {
+        return false;
+    }
+    text.split(['-', '’', '\'']).all(|part| {
+        let Some(value) = cf_string(part) else {
+            return false;
+        };
+        let range = sys::Range {
+            location: 0,
+            length: unsafe { sys::CFStringGetLength(value.raw()) },
+        };
+        const UNIT_WORD: usize = 0;
+        let Some(tokenizer) = Cf::owned(unsafe {
+            sys::CFStringTokenizerCreate(ptr::null(), value.raw(), range, UNIT_WORD, ptr::null())
+        }) else {
+            return false;
+        };
+        unsafe {
+            sys::CFStringTokenizerAdvanceToNextToken(tokenizer.raw()) != 0
+                && sys::CFStringTokenizerGetCurrentTokenRange(tokenizer.raw()) == range
+        }
+    })
+}
+
 fn lookup_text(selection: Option<String>, headings: Vec<String>) -> Option<String> {
-    if let Some(selection) = selection
+    if let Some(selection) = selection.filter(|word| is_word(word))
         && (headings.is_empty()
             || headings
                 .iter()
@@ -288,7 +382,7 @@ fn lookup_text(selection: Option<String>, headings: Vec<String>) -> Option<Strin
     {
         return Some(selection);
     }
-    headings.into_iter().next()
+    headings.into_iter().find(|word| is_word(word))
 }
 
 fn case_insensitive_equal(left: &str, right: &str) -> bool {
@@ -352,7 +446,74 @@ unsafe extern "C" fn process_pending(context: *mut c_void) {
 
 #[cfg(test)]
 mod tests {
-    use super::lookup_text;
+    use super::*;
+
+    #[test]
+    fn follows_remote_view_containers_but_stops_at_editable_content() {
+        assert!(dictionary_container("AXRemoteUIElement"));
+        assert!(dictionary_container("AXSplitGroup"));
+        assert!(!dictionary_container("AXTextField"));
+        assert!(!dictionary_container("AXSecureTextField"));
+        assert!(!dictionary_container("AXWebArea"));
+    }
+
+    #[test]
+    fn still_shows_a_verified_lookup_when_dismissal_is_unsupported() {
+        assert!(can_present(0));
+        assert!(can_present(-25206));
+        assert!(can_present(-25208));
+        assert!(!can_present(-25202)); // stale element
+        assert!(!can_present(-25204)); // cannot complete
+    }
+
+    #[test]
+    fn waits_for_the_dictionary_before_using_a_selection() {
+        let mut checks = Vec::new();
+        let mut attempt = 0;
+        for contents in [
+            None,
+            Some(vec![]),
+            Some(vec!["Loading dictionary…".into()]),
+            Some(vec!["planet".into()]),
+        ] {
+            match resolve(attempt, contents, || Some("unrelated".into())) {
+                Resolution::Retry => attempt += 1,
+                Resolution::Done(result) => checks.push(result),
+            }
+        }
+        assert_eq!(checks, vec![Some("planet".to_owned())]);
+        assert_eq!(
+            resolve(DELAYS_MS.len() - 1, None, || panic!("unrelated popover")),
+            Resolution::Done(None)
+        );
+        assert_eq!(
+            resolve(DELAYS_MS.len() - 1, Some(vec![]), || Some("planet".into())),
+            Resolution::Done(Some("planet".into()))
+        );
+    }
+
+    #[test]
+    fn lookup_does_not_translate_a_passage_while_waiting_for_a_word() {
+        assert_eq!(lookup_text(Some("今天我在图书馆看书".into()), vec![]), None);
+        for word in ["学习", "self-esteem", "l’amour", "café", "हिन्दी"] {
+            assert_eq!(
+                lookup_text(Some(word.into()), vec![]).as_deref(),
+                Some(word)
+            );
+        }
+        assert_eq!(
+            lookup_text(Some("selected several words".into()), vec![]),
+            None
+        );
+        assert_eq!(
+            lookup_text(None, vec!["full paragraph here".into(), "word".into()]),
+            Some("word".into())
+        );
+        assert_eq!(
+            lookup_text(Some("selected text".into()), vec!["selected text".into()]),
+            None
+        );
+    }
 
     #[test]
     fn preserves_a_selection_matching_a_dictionary_heading() {

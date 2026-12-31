@@ -1,4 +1,5 @@
 //! Main-thread controller. Only owned text and a request ID cross the worker boundary.
+mod cards;
 use crate::{
     access::{self, Target},
     engine, lifecycle, menu,
@@ -16,8 +17,8 @@ struct Dictation {
 struct State {
     quit_after_download: bool,
     request: u64,
+    cards: cards::Queue,
     dictation: Option<Dictation>,
-    message: Option<String>,
     unsent: Option<String>,
 }
 thread_local! {static STATE:RefCell<State>=RefCell::default();}
@@ -25,7 +26,17 @@ thread_local! {static STATE:RefCell<State>=RefCell::default();}
 fn busy() -> bool {
     STATE.with_borrow(|s| s.dictation.is_some())
 }
+pub fn can_install() -> bool {
+    !busy() && STATE.with_borrow(|s| s.unsent.is_none())
+}
+
+fn close_cards() {
+    STATE.with_borrow_mut(|s| s.cards.clear());
+    call("hide", "", "");
+}
+
 pub fn prepare_install() {
+    close_cards();
     close();
     access::uninstall();
 }
@@ -46,12 +57,10 @@ pub(crate) fn connect() -> bool {
     installed
 }
 fn status(text: &str, symbol: &str) {
-    STATE.with_borrow_mut(|s| s.message = (!text.is_empty()).then(|| text.to_owned()));
     call("status", text, symbol);
 }
 fn report(text: String) {
     call("toast", &text, "");
-    STATE.with_borrow_mut(|s| s.message = Some(text));
 }
 fn finish(result: Result<(), String>) {
     match result {
@@ -70,18 +79,50 @@ pub fn handle(command: &str) {
         return;
     }
     match command {
-        "update.install" if busy() || STATE.with_borrow(|s| s.unsent.is_some()) => {}
         command if command.starts_with("update.") => update::handle(command),
         "launch" => {
             restore();
             connect();
+            update::handle("update.launch");
         }
         "menu" => {
-            let installed = connect();
-            let (message, unsent) = STATE.with_borrow(|s| (s.message.clone(), s.unsent.is_some()));
-            menu::render(message, busy(), unsent, installed);
+            connect();
+            let unsent = STATE.with_borrow(|s| s.unsent.is_some());
+            menu::render(busy(), unsent);
         }
         "close" => close(),
+        "closeAll" => close_cards(),
+        "preferences" => menu::show_preferences(busy(), connect(), "show"),
+        "preferences.refresh" => menu::show_preferences(busy(), connect(), ""),
+        "shortcut.clear" => {
+            call("clearShortcut", "", "");
+        }
+        _ if command.starts_with("route:") => crate::routes::edit(&command[6..]),
+        "shortcut" => {
+            call("shortcut", "", "");
+        }
+        "selection" if !busy() => {
+            if !access::trusted() {
+                crate::permissions::accessibility();
+            } else if let Some(text) = access::selected_text() {
+                search(text)
+            } else {
+                report(t("No readable selection. Select text and try again."));
+            }
+        }
+        _ if command.starts_with("service:") => {
+            let text = &command["service:".len()..];
+            if busy() {
+                report(t("Finish dictation before translating."));
+            } else if !text.trim().is_empty() {
+                search(text.to_owned());
+            }
+        }
+        _ if command.starts_with("dismiss:") => {
+            if let Ok(id) = command["dismiss:".len()..].parse() {
+                STATE.with_borrow_mut(|s| s.cards.dismiss(id));
+            }
+        }
         "clipboard" if !busy() => {
             let text = call("paste", "", "");
             if text.trim().is_empty() {
@@ -96,6 +137,7 @@ pub fn handle(command: &str) {
             {
                 call("copy", &text, "");
             }
+            update::handle("update.refresh");
             if !busy() {
                 status("", "")
             }
@@ -128,6 +170,10 @@ pub fn handle(command: &str) {
             );
         }
         "login" if !busy() => {
+            if lifecycle::login_status() == 2 {
+                lifecycle::open_login_settings();
+                return;
+            }
             finish(lifecycle::set_login(lifecycle::login_status() == 0));
             if lifecycle::login_status() == 2 {
                 status(&t("Allow PP in Login Items"), "")
@@ -135,6 +181,7 @@ pub fn handle(command: &str) {
         }
         "settings" => lifecycle::open_login_settings(),
         "remove" if !busy() && !update::downloading() => {
+            close_cards();
             close();
             access::uninstall();
             match lifecycle::uninstall() {
@@ -155,6 +202,7 @@ pub fn handle(command: &str) {
             call("exit", "", "");
         }
         "quit" => {
+            close_cards();
             update::shutdown();
             close();
             access::uninstall();
@@ -165,7 +213,10 @@ pub fn handle(command: &str) {
                 command.split_once(':')
             {
                 call("write", key, value);
-                if key == "interfaceLanguage" && !busy() {
+                if key == "interfaceLanguage" {
+                    update::handle("update.refresh");
+                }
+                if matches!(key, "interfaceLanguage" | "translated") && !busy() {
                     status("", "")
                 }
             }
@@ -182,12 +233,12 @@ fn close() {
         voice::cancel();
         access::set_lookup_enabled(true)
     }
-    call("hide", "", "");
     status("", "");
+    update::handle("update.refresh");
 }
 
-fn show(title: String, original: &str, body: &str, note: &str) {
-    let data = serde_json::json!({"title":title,"original":original,"body":body,"note":note});
+fn show(id: u64, title: String, original: &str, body: &str, note: &str, loading: bool) {
+    let data = serde_json::json!({"id":id,"loading":loading,"title":title,"original":original,"body":body,"note":note});
     call("show", &data.to_string(), "");
 }
 
@@ -212,34 +263,69 @@ fn search(text: String) {
     if busy() {
         return;
     }
-    close();
-    let target = menu::target();
+    let target = crate::routes::fixed().unwrap_or_else(|| {
+        let sample: String = text.chars().take(1024).collect();
+        crate::routes::destination(&call("detect", &sample, ""))
+    });
     let definition = if text.encode_utf16().take(65).count() < 65 {
         call("dictionary", &text, "")
     } else {
         String::new()
     };
-    show(
-        call("t", "Translating to %@…", &menu::label(target)),
-        &text,
-        &definition,
-        "",
-    );
-    translate_text(text, target.1, move |text, result| {
-        if let Some(output) = result {
-            show(t("Translation"), &text, &output, &definition)
-        } else {
-            if definition.is_empty() {
-                close()
-            } else {
-                show(t("Dictionary"), &text, &definition, "")
+    let context = !enabled("independentChunks");
+    let id = STATE.with_borrow_mut(|s| {
+        s.cards
+            .push(text.clone(), target.1, context, definition.clone())
+    });
+    show(id, menu::label(target), &text, "", &definition, true);
+    start_card();
+}
+
+fn start_card() {
+    let Some((job, cancelled)) = STATE.with_borrow_mut(|s| s.cards.start()) else {
+        return;
+    };
+    std::thread::spawn(move || {
+        let result = translate::run_until(&engine(), &job.text, job.language, job.context, || {
+            cancelled.load(std::sync::atomic::Ordering::Relaxed)
+        });
+        on_main(move || {
+            if STATE.with_borrow_mut(|s| s.cards.complete(job.id)) {
+                match result {
+                    Some(output) => show(
+                        job.id,
+                        t("Translation"),
+                        &job.text,
+                        &output,
+                        &job.definition,
+                        false,
+                    ),
+                    None => {
+                        if job.definition.is_empty() {
+                            call("dismissCard", &job.id.to_string(), "");
+                        } else {
+                            show(
+                                job.id,
+                                t("Dictionary"),
+                                &job.text,
+                                "",
+                                &job.definition,
+                                false,
+                            );
+                        }
+                        report(t("Local translation failed. Try a shorter selection."));
+                    }
+                }
             }
-            report(t("Local translation failed. Try a shorter selection."));
-        }
+            start_card();
+        });
     });
 }
 
 fn toggle() {
+    if call("recordingShortcut", "", "") == "1" {
+        return;
+    }
     if busy() {
         voice::stop();
         return;
@@ -254,7 +340,7 @@ fn toggle() {
         return report(t("Click in an editable text field first."));
     };
     let locale = menu::locale();
-    let destination = enabled("translated").then(menu::target);
+    let destination = enabled("translated").then(|| crate::routes::destination(&locale));
     STATE.with_borrow_mut(|s| {
         s.dictation = Some(Dictation {
             target,
@@ -262,11 +348,12 @@ fn toggle() {
             destination,
         })
     });
+    update::handle("update.refresh");
     access::set_lookup_enabled(false);
     status(&t("Preparing to dictate…"), "mic");
     voice::start(
         &locale,
-        || status(&t("Listening · Press F5 to stop"), "waveform"),
+        || status(&t("Listening · Press F5 to stop"), "recording"),
         recognized,
     );
 }
@@ -303,6 +390,7 @@ fn recognized(result: Result<String, String>) {
 fn recover(text: String, key: &str) {
     close();
     STATE.with_borrow_mut(|s| s.unsent = Some(text));
+    update::handle("update.refresh");
     report(t(key));
 }
 fn insert(text: String) {

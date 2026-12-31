@@ -87,9 +87,35 @@ fn parse_latest_output(output: &[u8], current: &str) -> Result<Option<Release>, 
     }
     match status {
         b"\n404" => Ok(None),
-        b"\n200" => release::parse(body, current),
+        b"\n200" => release::parse(body, current, || {
+            let exe = std::env::current_exe().ok()?;
+            model_digest(exe.ancestors().nth(3)?)
+        }),
         _ => Err(()),
     }
+}
+
+pub(super) fn model_digest(app: &Path) -> Option<String> {
+    let path = app.join(super::MODEL);
+    if !path.symlink_metadata().ok()?.is_file() || path.canonicalize().ok()? != path {
+        return None;
+    }
+    let output = Command::new("/usr/bin/openssl")
+        .env_clear()
+        .args(["dgst", "-sha256", "-binary"])
+        .stdin(File::open(path).ok()?)
+        .output()
+        .ok()?;
+    if !output.status.success() || output.stdout.len() != 32 {
+        return None;
+    }
+    Some(
+        output
+            .stdout
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect(),
+    )
 }
 
 /// Reports 0–99 while downloading and 100 while verifying the archive.
@@ -262,6 +288,7 @@ mod tests {
 
     fn archive(size: u64, sha256: &str) -> Release {
         Release {
+            reuse_model: false,
             notes: String::new(),
             version: "1.2.3".into(),
             url: "https://example.invalid".into(),

@@ -17,8 +17,6 @@
 "PP will map the microphone key on this keyboard to F5 until you quit." = "تا وقتی از PP خارج نشوید، کلید میکروفون این صفحه‌کلید مانند F5 کار می‌کند.";
 "Enable" = "فعال کردن";
 "Cancel" = "لغو";
-"Translate to %@" = "ترجمه به %@";
-"Dictation Language · %@" = "زبان دیکته · %@";
 "Dictate and Translate to %@" = "دیکته و ترجمه به %@";
 "Dictate Without Translating" = "دیکته بدون ترجمه";
 "Quit PP" = "خروج از PP";
@@ -26,8 +24,8 @@
 "Translation" = "ترجمه";
 "Dictionary" = "واژه‌نامه";
 "Local translation failed. Try a shorter selection." = "ترجمه روی دستگاه ناموفق بود. متن کوتاه‌تری انتخاب کنید.";
-"Allow microphone and speech recognition from the PP menu." = "از منوی PP اجازهٔ استفاده از میکروفون و تشخیص گفتار را بدهید.";
-"Click in an editable text field first." = "ابتدا در کادر متنی قابل ویرایش کلیک کنید.";
+"Allow microphone and speech recognition in PP Settings." = "در تنظیمات PP اجازهٔ استفاده از میکروفون و تشخیص گفتار را بدهید.";
+"Dictation is unavailable here. Try an unprotected text field." = "دیکته اینجا در دسترس نیست. یک کادر متنی محافظت‌نشده را امتحان کنید.";
 "Preparing to dictate…" = "در حال آماده‌سازی دیکته…";
 "Listening · Press F5 to stop" = "در حال شنیدن · برای توقف F5 را فشار دهید";
 "Translation failed. Copy the original from the PP menu." = "ترجمه ناموفق بود. متن اصلی را از منوی PP کپی کنید.";
@@ -47,7 +45,6 @@
 "Cancel Download" = "لغو دریافت";
 "Install %@ and Restart" = "نصب %@ و راه‌اندازی دوباره";
 "Installing Update…" = "در حال نصب به‌روزرسانی…";
-"Release Notes…" = "یادداشت‌های انتشار…";
 "Discard Download" = "حذف فایل دریافت‌شده";
 "Verifying Download…" = "در حال تأیید فایل دریافت‌شده…";
 "Pin" = "سنجاق کردن";
@@ -62,6 +59,5 @@
 "Expand Original" = "گسترش متن اصلی";
 "Collapse Original" = "جمع کردن متن اصلی";
 "Translating…" = "در حال ترجمه…";
-"Automatic" = "خودکار";
 "Translate Dictation" = "ترجمهٔ دیکته";
 "Finishing dictation…" = "در حال پایان دادن به دیکته…";

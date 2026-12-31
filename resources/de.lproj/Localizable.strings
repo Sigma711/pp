@@ -17,8 +17,6 @@
 "PP will map the microphone key on this keyboard to F5 until you quit." = "PP belegt die Mikrofontaste dieser Tastatur mit F5, bis du die App beendest.";
 "Enable" = "Aktivieren";
 "Cancel" = "Abbrechen";
-"Translate to %@" = "Übersetzen in %@";
-"Dictation Language · %@" = "Diktiersprache · %@";
 "Dictate and Translate to %@" = "Diktieren und in %@ übersetzen";
 "Dictate Without Translating" = "Ohne Übersetzung diktieren";
 "Quit PP" = "PP beenden";
@@ -26,8 +24,8 @@
 "Translation" = "Übersetzung";
 "Dictionary" = "Wörterbuch";
 "Local translation failed. Try a shorter selection." = "Die lokale Übersetzung ist fehlgeschlagen. Wähle einen kürzeren Textabschnitt aus.";
-"Allow microphone and speech recognition from the PP menu." = "Erlaube Mikrofon und Spracherkennung über das PP-Menü.";
-"Click in an editable text field first." = "Klicke zuerst in ein bearbeitbares Textfeld.";
+"Allow microphone and speech recognition in PP Settings." = "Erlaube Mikrofon und Spracherkennung in den PP-Einstellungen.";
+"Dictation is unavailable here. Try an unprotected text field." = "Hier ist kein Diktat möglich. Versuche es in einem ungeschützten Textfeld.";
 "Preparing to dictate…" = "Diktat wird vorbereitet…";
 "Listening · Press F5 to stop" = "Hört zu · F5 zum Beenden";
 "Translation failed. Copy the original from the PP menu." = "Die Übersetzung ist fehlgeschlagen. Kopiere das Original über das PP-Menü.";
@@ -47,7 +45,6 @@
 "Cancel Download" = "Download abbrechen";
 "Install %@ and Restart" = "%@ installieren und neu starten";
 "Installing Update…" = "Update wird installiert…";
-"Release Notes…" = "Versionshinweise…";
 "Discard Download" = "Download verwerfen";
 "Verifying Download…" = "Download wird überprüft…";
 "Pin" = "Anheften";
@@ -62,6 +59,5 @@
 "Expand Original" = "Original einblenden";
 "Collapse Original" = "Original ausblenden";
 "Translating…" = "Übersetzung läuft…";
-"Automatic" = "Automatisch";
 "Translate Dictation" = "Diktat übersetzen";
 "Finishing dictation…" = "Diktat wird abgeschlossen…";

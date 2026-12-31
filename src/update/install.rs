@@ -23,16 +23,14 @@ const EXTRACTION_PROFILE: &str = r#"(version 1)
 static RESTART_GATE: Mutex<Option<ChildStdin>> = Mutex::new(None);
 
 #[allow(clippy::result_unit_err)]
-pub fn install(current: &Path, archive: &Path, version: &str) -> Result<(), ()> {
+pub fn install(archive: &Path, version: &str, reuse_model: bool) -> Result<(), ()> {
     let mut gate = RESTART_GATE.lock().map_err(|_| ())?;
-    let executable = std::env::current_exe()
-        .and_then(fs::canonicalize)
-        .map_err(|_| ())?;
-    if gate.is_some() || executable != current.join(EXECUTABLE) {
+    if gate.is_some() {
         return Err(());
     }
-    let replacement = Replacement::prepare(current, archive, version)?;
-    *gate = Some(replacement.commit(Restart::open_app(current)?)?);
+    let current = crate::installed::current_app().ok_or(())?;
+    let replacement = Replacement::prepare(&current, archive, version, reuse_model)?;
+    *gate = Some(replacement.commit(Restart::open_app(&current)?)?);
     Ok(())
 }
 
@@ -44,7 +42,12 @@ struct Replacement<'a> {
 }
 
 impl<'a> Replacement<'a> {
-    fn prepare(current: &'a Path, archive: &Path, version: &str) -> Result<Self, ()> {
+    fn prepare(
+        current: &'a Path,
+        archive: &Path,
+        version: &str,
+        reuse_model: bool,
+    ) -> Result<Self, ()> {
         if !current.is_absolute()
             || current.extension() != Some(OsStr::new("app"))
             || current.canonicalize().ok().as_deref() != Some(current)
@@ -76,14 +79,27 @@ impl<'a> Replacement<'a> {
             }
         }
         check_tree(&staged_app)?;
+        if reuse_model {
+            restore_model(current, &staged_app)?;
+        }
         check_bundle(&staged_app, version)?;
         preserve_quarantine(&staged_app, archive, current)?;
-        command_ok(
-            Command::new("/usr/bin/codesign")
-                .env_clear()
-                .args(["--verify", "--deep", "--strict"])
-                .arg(&staged_app),
-        )?;
+        let mut verify = Command::new("/usr/bin/codesign");
+        verify.env_clear().args(["--verify", "--deep", "--strict"]);
+        // Once signed, never accept an ad hoc build or another team's app.
+        if let Some(team) = option_env!("PP_APPLE_TEAM_ID").filter(|team| !team.is_empty()) {
+            if team.len() != 10
+                || !team
+                    .bytes()
+                    .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
+            {
+                return Err(());
+            }
+            verify.arg("--test-requirement").arg(format!(
+                r#"identifier "{BUNDLE_ID}" and anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "{team}""#
+            ));
+        }
+        command_ok(verify.arg(&staged_app))?;
 
         Ok(Self {
             current,
@@ -109,16 +125,10 @@ impl<'a> Replacement<'a> {
         }
 
         // From this point the staged package is the previous installation.
-        self.stage.keep = true;
-        match restart.arm() {
-            Ok(input) => Ok(input),
-            Err(()) => {
-                if swap(&parent, &name, &payload) {
-                    self.stage.keep = false;
-                }
-                Err(())
-            }
-        }
+        restart.arm().map_err(|()| {
+            // Retain the recovery copy only if even the rollback failed.
+            self.stage.keep = !swap(&parent, &name, &payload);
+        })
     }
 }
 
@@ -222,6 +232,23 @@ fn check_tree(root: &Path) -> Result<(), ()> {
             return Err(());
         }
     }
+    Ok(())
+}
+
+// Rebuild the signed bundle in isolation. The final signature check also
+// verifies the reused resource, even if it changed after the update check.
+fn restore_model(current: &Path, staged: &Path) -> Result<(), ()> {
+    let source = current.join(super::MODEL);
+    let target = staged.join(super::MODEL);
+    let parent = target.parent().ok_or(())?;
+    if source.canonicalize().as_deref().ok() != Some(source.as_path())
+        || !source.is_file()
+        || parent.canonicalize().as_deref().ok() != Some(parent)
+        || !matches!(target.symlink_metadata(), Err(e) if e.kind() == io::ErrorKind::NotFound)
+    {
+        return Err(());
+    }
+    fs::copy(source, target).map_err(|_| ())?;
     Ok(())
 }
 
@@ -438,29 +465,49 @@ mod tests {
         assert_eq!(fs::read(outside).unwrap(), b"unchanged");
     }
 
+    fn staged_update(current: &Path) -> Replacement<'_> {
+        let stage = Staging::create(current.parent().unwrap()).unwrap();
+        let payload = stage.path.clone();
+        fs::create_dir(payload.join(APP)).unwrap();
+        fs::write(payload.join(APP).join("version"), b"new").unwrap();
+        Replacement {
+            current,
+            original: current.metadata().unwrap(),
+            stage,
+            payload,
+        }
+    }
+
     #[test]
-    fn swap_preserves_the_old_app_and_restarts_after_the_exit_gate() {
+    fn restart_failure_rolls_back_the_swap_and_cleans_staging() {
         let tmp = Staging::create(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
         let current = tmp.path.join(APP);
         fs::create_dir(&current).unwrap();
         fs::write(current.join("version"), b"old").unwrap();
-        let stage = Staging::create(&tmp.path).unwrap();
-        let payload = stage.path.clone();
-        fs::create_dir(payload.join(APP)).unwrap();
-        fs::write(payload.join(APP).join("version"), b"new").unwrap();
-        let pending = Replacement {
-            current: &current,
-            original: current.metadata().unwrap(),
-            stage,
-            payload: payload.clone(),
-        };
+        let pending = staged_update(&current);
+        let payload = pending.payload.clone();
+        let mut restart = Restart::new([OsStr::new("/usr/bin/false")]).unwrap();
+        drop(restart.input.take());
+        restart.child.wait().unwrap();
+        assert!(pending.commit(restart).is_err());
+        assert_eq!(fs::read(current.join("version")).unwrap(), b"old");
+        assert!(!payload.exists());
+    }
 
+    #[test]
+    fn swap_removes_the_old_app_and_restarts_after_the_exit_gate() {
+        let tmp = Staging::create(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
+        let current = tmp.path.join(APP);
+        fs::create_dir(&current).unwrap();
+        fs::write(current.join("version"), b"old").unwrap();
+        let pending = staged_update(&current);
+        let payload = pending.payload.clone();
         let marker = tmp.path.join("restarted");
         let gate = pending
             .commit(Restart::new([OsStr::new("/usr/bin/touch"), marker.as_os_str()]).unwrap())
             .unwrap();
         assert_eq!(fs::read(current.join("version")).unwrap(), b"new");
-        assert_eq!(fs::read(payload.join(APP).join("version")).unwrap(), b"old");
+        assert!(!payload.exists());
         assert!(!marker.exists());
         drop(gate);
         let deadline = Instant::now() + Duration::from_secs(2);
@@ -494,7 +541,20 @@ mod tests {
             },
             0
         );
-        let replacement = Replacement::prepare(&current, Path::new(&archive), &version).unwrap();
+        let model = std::env::var_os("PP_TEST_UPDATE_MODEL");
+        if let Some(path) = &model {
+            let destination = current.join(super::super::MODEL);
+            fs::create_dir_all(destination.parent().unwrap()).unwrap();
+            // The installed model may have changed after the download.
+            fs::write(&destination, b"changed").unwrap();
+            assert!(Replacement::prepare(&current, Path::new(&archive), &version, true).is_err());
+            assert_eq!(fs::read(current.join("old-version")).unwrap(), b"old");
+            fs::copy(path, destination).unwrap();
+            let digest = super::super::download::model_digest(&current).unwrap();
+            assert!(archive.ends_with(&format!("-delta-{digest}.zip")));
+        }
+        let replacement =
+            Replacement::prepare(&current, Path::new(&archive), &version, model.is_some()).unwrap();
         let staged = c_path(&replacement.payload.join(APP)).unwrap();
         let staged_quarantine = quarantine(&staged).unwrap();
         assert!(staged_quarantine.is_some());
@@ -502,7 +562,7 @@ mod tests {
         let gate = replacement
             .commit(Restart::new([OsStr::new("/usr/bin/true")]).unwrap())
             .unwrap();
-        assert_eq!(fs::read(backup.join("old-version")).unwrap(), b"old");
+        assert!(!backup.exists());
         assert_eq!(check_bundle(&current, &version), Ok(()));
         assert_eq!(
             quarantine(&c_path(&current).unwrap()).unwrap(),

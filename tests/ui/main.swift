@@ -13,7 +13,8 @@ private func snapshot(_ window: NSWindow) -> Data? {
 }
 
 @MainActor
-private func settingsJSON(frequency: String) -> String {
+private func settingsJSON(frequency: String, target: String = "", clipboardShortcut: String = "⌥⇧T") -> String
+{
     let locale = I18n.locale
     let languages = ["zh", "zh-TR", "en", "fr", "es"].map { code in
         [
@@ -22,18 +23,19 @@ private func settingsJSON(frequency: String) -> String {
         ]
     }
     let info: [String: Any] = [
-        "settings": [
-            [
-                "title": localizedText("Interface Language"), "action": "", "enabled": true, "state": 0,
-                "children": [
-                    [
-                        "title": "English", "action": "interfaceLanguage:en", "enabled": true,
-                        "state": I18n.code == "en" ? 1 : 0, "children": [],
-                    ]
-                ],
-            ]
-        ],
         "languages": languages, "routes": ["*": "zh", "zh": "en"], "shortcut": "⌥T",
+        "target": target, "useContext": true, "clipboardShortcut": clipboardShortcut,
+        "voices": [["code": "zh-CN", "name": "Chinese"], ["code": "en-US", "name": "English"]],
+        "voice": "zh-CN", "dictationTarget": locale.localizedString(forIdentifier: "en") ?? "English",
+        "translateDictation": true, "mapping": false, "accessibility": true,
+        "connected": true, "audioAllowed": false, "canRemove": true,
+        "interfaceOptions": [["code": "", "name": localizedText("System Default")]]
+            + I18n.supported.map { code in
+                let name =
+                    code == "id" ? "Bahasa" : Locale(identifier: code).localizedString(forIdentifier: code)
+                return ["code": code, "name": name ?? code]
+            },
+        "interfaceCode": I18n.code,
         "frequency": frequency, "automatic": false, "busy": false, "login": 0,
     ]
     return String(decoding: try! JSONSerialization.data(withJSONObject: info), as: UTF8.self)
@@ -44,14 +46,17 @@ private func captureSettings(in path: String) throws {
     let appearance = AppAppearance.current
     precondition(appearance == .light || appearance == .dark)
     appearance.apply()
-    var window: NSWindow?
-    Preferences().update(
-        settingsJSON(frequency: "daily"), mode: "show", present: { window = $0 }, send: { _ in })
-    guard let window, !window.isVisible, let png = snapshot(window) else {
-        throw CocoaError(.fileWriteUnknown)
+    let folder = URL(fileURLWithPath: path, isDirectory: true)
+    let suffix = appearance == .light ? "Light" : "Dark"
+    for (page, name) in [(PreferencesPage.translation, "Settings"), (.general, "General")] {
+        var window: NSWindow?
+        Preferences(initialPage: page).update(
+            settingsJSON(frequency: "daily"), mode: "show", present: { window = $0 }, send: { _ in })
+        guard let window, !window.isVisible, let png = snapshot(window) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        try png.write(to: folder.appendingPathComponent("\(name)-\(suffix).png"))
     }
-    let fileName = appearance == .light ? "Settings-Light.png" : "Settings-Dark.png"
-    try png.write(to: URL(fileURLWithPath: path, isDirectory: true).appendingPathComponent(fileName))
 }
 
 @MainActor
@@ -253,7 +258,7 @@ private struct PanelTests {
     }
 
     private mutating func checkSettingsAndAbout() {
-        let preferences = Preferences()
+        let preferences = Preferences(initialPage: .updates)
         let about = About()
         var settingsWindow: NSWindow?
         var aboutWindow: NSWindow?
@@ -274,6 +279,35 @@ private struct PanelTests {
         check(
             daily != nil && manual != nil && daily != manual,
             "automatic and manual settings rendered identically")
+
+        var settingsImages = Set<Data>()
+        for page in PreferencesPage.allCases {
+            var window: NSWindow?
+            let settings = Preferences(initialPage: page)
+            settings.update(
+                settingsJSON(frequency: "daily"), mode: "show", present: { window = $0 }, send: send)
+            guard let window, let png = snapshot(window) else {
+                check(false, "Settings did not render \(page)")
+                continue
+            }
+            check(!window.isVisible, "\(page) became visible")
+            settingsImages.insert(png)
+            if page == .general {
+                settings.update(
+                    settingsJSON(frequency: "daily", clipboardShortcut: ""), mode: "show",
+                    present: { _ in }, send: send)
+                let unset = snapshot(window)
+                check(unset != nil && unset != png, "clipboard shortcut did not show its unassigned state")
+            }
+            if page == .translation {
+                settings.update(
+                    settingsJSON(frequency: "daily", target: "fr"), mode: "show", present: { _ in },
+                    send: send)
+                check(
+                    snapshot(window) != png, "fixed-language and language-rule settings rendered identically")
+            }
+        }
+        check(settingsImages.count == PreferencesPage.allCases.count, "Settings pages rendered identically")
 
         let titles = [
             "en": ("Settings", "About PP"), "zh-Hans": ("设置", "关于 PP"),

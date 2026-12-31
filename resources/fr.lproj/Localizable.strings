@@ -17,8 +17,6 @@
 "PP will map the microphone key on this keyboard to F5 until you quit." = "PP associera la touche micro de ce clavier à F5 jusqu’à sa fermeture.";
 "Enable" = "Activer";
 "Cancel" = "Annuler";
-"Translate to %@" = "Traduire en %@";
-"Dictation Language · %@" = "Langue de dictée · %@";
 "Dictate and Translate to %@" = "Dicter et traduire en %@";
 "Dictate Without Translating" = "Dicter sans traduire";
 "Quit PP" = "Quitter PP";
@@ -26,8 +24,8 @@
 "Translation" = "Traduction";
 "Dictionary" = "Dictionnaire";
 "Local translation failed. Try a shorter selection." = "La traduction locale a échoué. Sélectionnez un texte plus court.";
-"Allow microphone and speech recognition from the PP menu." = "Autorisez le micro et la reconnaissance vocale dans le menu de PP.";
-"Click in an editable text field first." = "Cliquez d’abord dans un champ de texte modifiable.";
+"Allow microphone and speech recognition in PP Settings." = "Autorisez le micro et la reconnaissance vocale dans les réglages de PP.";
+"Dictation is unavailable here. Try an unprotected text field." = "Dictée indisponible ici. Essayez un champ de texte non protégé.";
 "Preparing to dictate…" = "Préparation de la dictée…";
 "Listening · Press F5 to stop" = "Écoute en cours · F5 pour arrêter";
 "Translation failed. Copy the original from the PP menu." = "La traduction a échoué. Copiez le texte d’origine depuis le menu de PP.";
@@ -47,7 +45,6 @@
 "Cancel Download" = "Annuler le téléchargement";
 "Install %@ and Restart" = "Installer %@ et redémarrer";
 "Installing Update…" = "Installation de la mise à jour…";
-"Release Notes…" = "Notes de version…";
 "Discard Download" = "Supprimer le téléchargement";
 "Verifying Download…" = "Vérification du téléchargement…";
 "Pin" = "Épingler";
@@ -62,6 +59,5 @@
 "Expand Original" = "Afficher l’original";
 "Collapse Original" = "Réduire l’original";
 "Translating…" = "Traduction…";
-"Automatic" = "Automatique";
 "Translate Dictation" = "Traduire la dictée";
 "Finishing dictation…" = "Fin de la dictée…";

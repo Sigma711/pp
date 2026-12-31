@@ -1,5 +1,7 @@
 # Third-party notices
 
+**English** · [简体中文](docs/i18n/zh-Hans/THIRD_PARTY.md) · [繁體中文](docs/i18n/zh-Hant/THIRD_PARTY.md) · [Español](docs/i18n/es/THIRD_PARTY.md) · [Français](docs/i18n/fr/THIRD_PARTY.md) · [Português](docs/i18n/pt/THIRD_PARTY.md) · [Deutsch](docs/i18n/de/THIRD_PARTY.md) · [Русский](docs/i18n/ru/THIRD_PARTY.md) · [العربية](docs/i18n/ar/THIRD_PARTY.md) · [فارسی](docs/i18n/fa/THIRD_PARTY.md) · [Bahasa](docs/i18n/id/THIRD_PARTY.md) · [日本語](docs/i18n/ja/THIRD_PARTY.md) · [한국어](docs/i18n/ko/THIRD_PARTY.md)
+
 | Component | Use | License |
 | --- | --- | --- |
 | [Rust dependencies](Cargo.lock) | Platform bindings and serialization | [Bundled notices](assets/Rust-licenses.txt) |

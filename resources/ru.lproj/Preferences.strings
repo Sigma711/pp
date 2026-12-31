@@ -1,5 +1,5 @@
 "Translation Rules" = "Правила перевода";
-"Any language" = "Любой язык";
+"Other languages" = "Другие языки";
 "Add source language" = "Добавить исходный язык";
 "Specific languages take priority. Chinese includes Simplified and Traditional." = "Правила для отдельных языков имеют приоритет. Китайский включает упрощённое и традиционное письмо.";
 "Record Shortcut…" = "Записать сочетание клавиш…";
@@ -10,8 +10,14 @@
 "Updates" = "Обновления";
 "Target for %@" = "Язык перевода для «%@»";
 "Remove language" = "Удалить язык";
-"More Settings" = "Другие настройки";
 "Appearance" = "Оформление";
 "Follow System" = "Как в системе";
 "Light" = "Светлое";
 "Dark" = "Тёмное";
+"Target Language" = "Язык перевода";
+"Use Language Rules" = "По языковым правилам";
+"Dictation Language" = "Язык диктовки";
+"Keyboard Shortcut" = "Сочетание клавиш";
+"Microphone & Speech Recognition Allowed" = "Доступ к микрофону и распознаванию речи разрешён";
+"PP will move the app to the Trash and clear its settings." = "PP переместит приложение в Корзину и удалит его настройки.";
+"Translation Settings" = "Перевод";

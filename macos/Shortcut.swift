@@ -1,7 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 
-struct SelectionKey: Codable {
+struct TranslationKey: Codable {
     let key: UInt16
     let modifiers: UInt32
     let label: String
@@ -41,24 +41,68 @@ struct SelectionKey: Codable {
     }
 }
 
+enum ShortcutAction: String, CaseIterable {
+    case selection, clipboard
+    var storage: String { rawValue + "Shortcut" }
+    var title: String {
+        localizedText(self == .selection ? "Translate Selected Text" : "Translate Clipboard")
+    }
+}
+
+struct ShortcutBindings {
+    private struct Entry {
+        let key: TranslationKey
+        let id: UInt32
+        var pressed = false
+    }
+    private var entries: [ShortcutAction: Entry] = [:]
+    private var generation: UInt32 = 0
+
+    mutating func replace(
+        _ action: ShortcutAction, with key: TranslationKey, register: (UInt32) -> Bool
+    ) -> Bool {
+        if let match = entries.first(where: {
+            $0.value.key.key == key.key && $0.value.key.modifiers == key.modifiers
+        }) {
+            return match.key == action
+        }
+        let next = generation &+ 1
+        guard register(next) else { return false }
+        generation = next
+        entries[action] = Entry(key: key, id: next)
+        return true
+    }
+
+    mutating func clear(_ action: ShortcutAction) { entries[action] = nil }
+
+    mutating func event(_ id: UInt32, down: Bool) -> (ShortcutAction, Bool)? {
+        guard let (action, entry) = entries.first(where: { $0.value.id == id }) else { return nil }
+        entries[action]?.pressed = down
+        return (action, down && !entry.pressed)
+    }
+}
+
 @MainActor
 final class Shortcut {
     static let shared = Shortcut()
     private static let signature: UInt32 = 0x5050_534C  // PPSL
-    private let storage = "selectionShortcut"
     private var send: ((String) -> Void)?
     private var handler: EventHandlerRef?
-    private var hotKey: EventHotKeyRef?
-    private var binding: SelectionKey?
-    private var recorder: NSWindow?
-    private var generation: UInt32 = 0
-    private var pressed = false
+    private var hotKeys: [ShortcutAction: EventHotKeyRef] = [:]
+    private var bindings = ShortcutBindings()
+    private var recorder: NSAlert?
+    private var recording: ShortcutAction?
 
     var isRecording: Bool { recorder != nil }
 
-    var label: String {
-        guard let binding else { return "" }
-        return hotKey == nil ? localizedText("%@ (unavailable)", binding.label) : binding.label
+    private func saved(_ action: ShortcutAction) -> TranslationKey? {
+        guard let data = UserDefaults.standard.data(forKey: action.storage) else { return nil }
+        return try? JSONDecoder().decode(TranslationKey.self, from: data)
+    }
+
+    func label(_ action: ShortcutAction) -> String {
+        guard let binding = saved(action) else { return "" }
+        return hotKeys[action] == nil ? localizedText("%@ (unavailable)", binding.label) : binding.label
     }
 
     func start(send: @escaping (String) -> Void) {
@@ -81,35 +125,44 @@ final class Shortcut {
                     Shortcut.shared.handle(id, down: GetEventKind(event) == kEventHotKeyPressed)
                 }
             }, events.count, &events, nil, &handler)
-        if let data = UserDefaults.standard.data(forKey: storage),
-            let saved = try? JSONDecoder().decode(SelectionKey.self, from: data)
-        {
-            binding = saved
-            _ = register(saved)
+        for action in ShortcutAction.allCases {
+            if let key = saved(action) { _ = register(key, for: action) }
         }
     }
 
     private func handle(_ id: EventHotKeyID, down: Bool) -> OSStatus {
-        guard id.signature == Self.signature, hotKey != nil, id.id == generation else {
-            return OSStatus(eventNotHandledErr)
-        }
-        let trigger = down && !pressed
-        pressed = down
+        guard id.signature == Self.signature, let (action, trigger) = bindings.event(id.id, down: down)
+        else { return OSStatus(eventNotHandledErr) }
         if trigger {
             if let recorder {
-                if recorder.isKeyWindow { NSApp.stopModal() }
+                guard recorder.window.isKeyWindow else { return noErr }
+                if recording == action {
+                    NSApp.stopModal()
+                } else {
+                    recorder.messageText = localizedText("Shortcut unavailable. Try another.")
+                    recorder.layout()
+                }
             } else {
-                send?("selection")
+                send?(action.rawValue)
             }
         }
         return noErr
     }
 
-    private func register(_ key: SelectionKey) -> Bool {
+    private func register(_ key: TranslationKey, for action: ShortcutAction) -> Bool {
         guard handler != nil, key.modifiers & UInt32(cmdKey | optionKey | controlKey) != 0,
             Int(key.key) != kVK_F5, Int(key.key) != kVK_Escape, key.key < 128
         else { return false }
-        if hotKey != nil, binding?.key == key.key, binding?.modifiers == key.modifiers { return true }
+        return bindings.replace(action, with: key) { id in
+            guard let next = Self.reserve(key, id: id) else { return false }
+            if let previous = hotKeys.updateValue(next, forKey: action) {
+                UnregisterEventHotKey(previous)
+            }
+            return true
+        }
+    }
+
+    private static func reserve(_ key: TranslationKey, id: UInt32) -> EventHotKeyRef? {
         var system: Unmanaged<CFArray>?
         if CopySymbolicHotKeys(&system) == noErr,
             let list = system?.takeRetainedValue() as? [[String: Any]],
@@ -119,77 +172,73 @@ final class Shortcut {
                     && $0[kHISymbolicHotKeyModifiers] as? UInt32 == key.modifiers
             })
         {
-            return false
+            return nil
         }
         // Keep the previous binding live until macOS accepts the replacement.
         var next: EventHotKeyRef?
-        let id = EventHotKeyID(signature: Self.signature, id: generation &+ 1)
+        let id = EventHotKeyID(signature: Self.signature, id: id)
         guard
             RegisterEventHotKey(
                 UInt32(key.key), key.modifiers, id, GetApplicationEventTarget(),
                 UInt32(kEventHotKeyExclusive), &next) == noErr, let next
-        else { return false }
-        unregister()
-        generation = id.id
-        hotKey = next
-        binding = key
-        return true
+        else { return nil }
+        return next
     }
 
-    func record() {
+    func record(_ action: ShortcutAction) {
         guard recorder == nil else { return }
         let alert = NSAlert()
-        alert.messageText = localizedText("Record a translation shortcut")
+        alert.messageText = action.title
         alert.informativeText = localizedText("Press a key with ⌃, ⌥ or ⌘. F5 is reserved for dictation.")
         alert.addButton(withTitle: localizedText("Cancel")).keyEquivalent = "\u{1b}"
-        recorder = alert.window
+        recorder = alert
+        recording = action
         var changed = false
         let monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, alert.window.isKeyWindow, event.window === alert.window else { return event }
             if event.keyCode == kVK_Escape { return event }
             guard !event.isARepeat else { return nil }
             guard
-                let key = SelectionKey(
+                let key = TranslationKey(
                     key: event.keyCode, flags: event.modifierFlags,
                     name: event.characters(byApplyingModifiers: []) ?? "")
             else {
                 NSSound.beep()
                 return nil
             }
-            guard self.register(key) else {
+            guard self.register(key, for: action) else {
                 alert.messageText = localizedText("Shortcut unavailable. Try another.")
                 alert.layout()
                 return nil
             }
-            UserDefaults.standard.set(try? JSONEncoder().encode(key), forKey: self.storage)
+            UserDefaults.standard.set(try? JSONEncoder().encode(key), forKey: action.storage)
             changed = true
             NSApp.stopModal()
             return nil
         }
         defer {
             if let monitor { NSEvent.removeMonitor(monitor) }
+            recording = nil
             recorder = nil
             if changed { send?("preferences.refresh") }
         }
         alert.runModal()
     }
 
-    private func unregister() {
-        if let hotKey { UnregisterEventHotKey(hotKey) }
-        hotKey = nil
-        pressed = false
+    private func unregister(_ action: ShortcutAction) {
+        if let hotKey = hotKeys.removeValue(forKey: action) { UnregisterEventHotKey(hotKey) }
+        bindings.clear(action)
     }
 
-    func clear() {
-        unregister()
-        binding = nil
-        UserDefaults.standard.removeObject(forKey: storage)
+    func clear(_ action: ShortcutAction) {
+        unregister(action)
+        UserDefaults.standard.removeObject(forKey: action.storage)
         send?("preferences.refresh")
     }
 
     func stop() {
-        if let recorder, NSApp.modalWindow === recorder { NSApp.abortModal() }
-        unregister()
+        if let recorder, NSApp.modalWindow === recorder.window { NSApp.abortModal() }
+        for action in ShortcutAction.allCases { unregister(action) }
         if let handler { RemoveEventHandler(handler) }
         handler = nil
         send = nil

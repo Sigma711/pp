@@ -17,8 +17,6 @@
 "PP will map the microphone key on this keyboard to F5 until you quit." = "PP akan memetakan tombol mikrofon pada papan ketik ini ke F5 sampai Anda menutup PP.";
 "Enable" = "Aktifkan";
 "Cancel" = "Batal";
-"Translate to %@" = "Terjemahkan ke %@";
-"Dictation Language · %@" = "Bahasa dikte · %@";
 "Dictate and Translate to %@" = "Dikte dan terjemahkan ke %@";
 "Dictate Without Translating" = "Dikte tanpa terjemahan";
 "Quit PP" = "Keluar dari PP";
@@ -26,8 +24,8 @@
 "Translation" = "Terjemahan";
 "Dictionary" = "Kamus";
 "Local translation failed. Try a shorter selection." = "Terjemahan lokal gagal. Pilih teks yang lebih pendek.";
-"Allow microphone and speech recognition from the PP menu." = "Izinkan mikrofon dan pengenalan ucapan melalui menu PP.";
-"Click in an editable text field first." = "Klik bidang teks yang dapat diedit terlebih dahulu.";
+"Allow microphone and speech recognition in PP Settings." = "Izinkan mikrofon dan pengenalan ucapan di pengaturan PP.";
+"Dictation is unavailable here. Try an unprotected text field." = "Dikte tidak tersedia di sini. Coba kolom teks yang tidak dilindungi.";
 "Preparing to dictate…" = "Menyiapkan dikte…";
 "Listening · Press F5 to stop" = "Mendengarkan · Tekan F5 untuk berhenti";
 "Translation failed. Copy the original from the PP menu." = "Terjemahan gagal. Salin teks asli dari menu PP.";
@@ -47,7 +45,6 @@
 "Cancel Download" = "Batalkan unduhan";
 "Install %@ and Restart" = "Instal %@ dan mulai ulang";
 "Installing Update…" = "Menginstal pembaruan…";
-"Release Notes…" = "Catatan rilis…";
 "Discard Download" = "Buang unduhan";
 "Verifying Download…" = "Memverifikasi unduhan…";
 "Pin" = "Sematkan";
@@ -62,6 +59,5 @@
 "Expand Original" = "Tampilkan teks asli";
 "Collapse Original" = "Sembunyikan teks asli";
 "Translating…" = "Menerjemahkan…";
-"Automatic" = "Otomatis";
 "Translate Dictation" = "Terjemahkan dikte";
 "Finishing dictation…" = "Menyelesaikan dikte…";

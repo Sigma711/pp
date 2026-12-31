@@ -121,7 +121,7 @@ fn finish_authorization(result: Result<(), String>) {
     }
 }
 
-pub fn start(locale: &str, started: fn(), done: DictationDone) {
+pub fn start(locale: &str, can_start: fn() -> bool, started: fn(), done: DictationDone) {
     cancel();
     let id = NEXT.with(|next| next.replace(next.get().wrapping_add(1)));
     SESSION.set(Some(Session {
@@ -131,7 +131,7 @@ pub fn start(locale: &str, started: fn(), done: DictationDone) {
         done,
     }));
     let locale = locale.to_owned();
-    later(0, move || begin_recording(id, &locale));
+    later(0, move || begin_recording(id, &locale, can_start));
 }
 
 fn capture_result(status: u8) -> Result<(), &'static str> {
@@ -144,12 +144,16 @@ fn capture_result(status: u8) -> Result<(), &'static str> {
     }
 }
 
-fn begin_recording(id: u64, locale: &str) {
+fn begin_recording(id: u64, locale: &str, can_start: fn() -> bool) {
     if !is_in_phase(id, Phase::Starting) {
         return;
     }
     if let Some(permission) = denied_permission() {
         complete(id, Err(permission.error().into()));
+        return;
+    }
+    if !can_start() {
+        complete(id, Err(STOPPED_EARLY.into()));
         return;
     }
     if let Err(error) = audio::start(id, locale) {
@@ -435,8 +439,18 @@ mod tests {
         emit(Event::Authorized(result));
     }
 
+    #[test]
+    fn changed_focus_before_microphone_start_cancels_without_capture() {
+        start("en-US", || false, started, done);
+        run_scheduled(0);
+        assert_eq!(
+            events(),
+            [Event::Closed, Event::Done(Err(STOPPED_EARLY.into()))]
+        );
+    }
+
     fn start_recording() -> u64 {
-        start("en-US", started, done);
+        start("en-US", || true, started, done);
         run_scheduled(0);
         match events().as_slice() {
             [Event::Captured(id), Event::Started] => *id,
@@ -471,7 +485,7 @@ mod tests {
     #[test]
     fn starting_without_permissions_never_prompts() {
         PERMISSIONS.set([PermissionStatus::Pending; 2]);
-        start("en-US", started, done);
+        start("en-US", || true, started, done);
         run_scheduled(0);
         assert_eq!(
             events(),
@@ -488,7 +502,7 @@ mod tests {
             (4, FAILED),
         ] {
             START_STATUS.set(status);
-            start("en-US", started, done);
+            start("en-US", || true, started, done);
             run_scheduled(0);
             assert_eq!(events(), [Event::Closed, Event::Done(Err(error.into()))]);
         }
@@ -496,7 +510,7 @@ mod tests {
 
     #[test]
     fn stop_before_recording_does_not_open_the_microphone() {
-        start("en-US", started, done);
+        start("en-US", || true, started, done);
         stop();
         run_scheduled(0);
         assert_eq!(

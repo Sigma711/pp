@@ -17,8 +17,6 @@
 "PP will map the microphone key on this keyboard to F5 until you quit." = "PP を終了するまで、このキーボードのマイクキーを F5 に割り当てます。";
 "Enable" = "有効にする";
 "Cancel" = "キャンセル";
-"Translate to %@" = "%@ に翻訳";
-"Dictation Language · %@" = "音声入力の言語 · %@";
 "Dictate and Translate to %@" = "音声入力して %@ に翻訳";
 "Dictate Without Translating" = "音声入力のみ";
 "Quit PP" = "PP を終了";
@@ -26,8 +24,8 @@
 "Translation" = "翻訳";
 "Dictionary" = "辞書";
 "Local translation failed. Try a shorter selection." = "ローカル翻訳に失敗しました。短い範囲を選んでやり直してください。";
-"Allow microphone and speech recognition from the PP menu." = "PP メニューからマイクと音声認識を許可してください。";
-"Click in an editable text field first." = "先に入力可能なテキスト欄をクリックしてください。";
+"Allow microphone and speech recognition in PP Settings." = "PP の設定でマイクと音声認識を許可してください。";
+"Dictation is unavailable here. Try an unprotected text field." = "ここでは音声入力を使えません。保護されていないテキスト欄でお試しください。";
 "Preparing to dictate…" = "音声入力の準備中…";
 "Listening · Press F5 to stop" = "聞き取り中 · F5 で停止";
 "Translation failed. Copy the original from the PP menu." = "翻訳に失敗しました。PP メニューから原文をコピーできます。";
@@ -47,7 +45,6 @@
 "Cancel Download" = "ダウンロードをキャンセル";
 "Install %@ and Restart" = "%@ をインストールして再起動";
 "Installing Update…" = "アップデートをインストール中…";
-"Release Notes…" = "リリースノート…";
 "Discard Download" = "ダウンロードを削除";
 "Verifying Download…" = "ダウンロードを検証中…";
 "Pin" = "固定";
@@ -62,6 +59,5 @@
 "Expand Original" = "原文を展開";
 "Collapse Original" = "原文を折りたたむ";
 "Translating…" = "翻訳中…";
-"Automatic" = "自動";
 "Translate Dictation" = "音声入力を翻訳";
 "Finishing dictation…" = "音声入力を終了中…";

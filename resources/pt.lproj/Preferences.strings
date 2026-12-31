@@ -1,5 +1,5 @@
 "Translation Rules" = "Regras de tradução";
-"Any language" = "Qualquer idioma";
+"Other languages" = "Outros idiomas";
 "Add source language" = "Adicionar idioma de origem";
 "Specific languages take priority. Chinese includes Simplified and Traditional." = "Regras de idiomas específicos têm prioridade. Chinês inclui as variantes simplificada e tradicional.";
 "Record Shortcut…" = "Gravar atalho…";
@@ -10,8 +10,14 @@
 "Updates" = "Atualizações";
 "Target for %@" = "Idioma de destino para %@";
 "Remove language" = "Remover idioma";
-"More Settings" = "Mais ajustes";
 "Appearance" = "Aparência";
 "Follow System" = "Seguir o sistema";
 "Light" = "Clara";
 "Dark" = "Escura";
+"Target Language" = "Idioma de destino";
+"Use Language Rules" = "Usar regras de idioma";
+"Dictation Language" = "Idioma do ditado";
+"Keyboard Shortcut" = "Atalho de teclado";
+"Microphone & Speech Recognition Allowed" = "Microfone e reconhecimento de fala permitidos";
+"PP will move the app to the Trash and clear its settings." = "O PP moverá o app para o Lixo e apagará os ajustes.";
+"Translation Settings" = "Tradução";

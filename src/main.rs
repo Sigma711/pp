@@ -1,6 +1,7 @@
 mod access;
 mod app;
 mod chunk;
+mod installed;
 mod instance;
 mod lifecycle;
 mod menu;

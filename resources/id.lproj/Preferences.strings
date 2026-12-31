@@ -1,5 +1,5 @@
 "Translation Rules" = "Aturan terjemahan";
-"Any language" = "Bahasa apa pun";
+"Other languages" = "Bahasa lain";
 "Add source language" = "Tambah bahasa sumber";
 "Specific languages take priority. Chinese includes Simplified and Traditional." = "Aturan untuk bahasa tertentu diprioritaskan. Bahasa Tionghoa mencakup aksara Sederhana dan Tradisional.";
 "Record Shortcut…" = "Rekam pintasan…";
@@ -10,8 +10,14 @@
 "Updates" = "Pembaruan";
 "Target for %@" = "Bahasa tujuan untuk %@";
 "Remove language" = "Hapus bahasa";
-"More Settings" = "Pengaturan lainnya";
 "Appearance" = "Tampilan";
 "Follow System" = "Ikuti sistem";
 "Light" = "Terang";
 "Dark" = "Gelap";
+"Target Language" = "Bahasa tujuan";
+"Use Language Rules" = "Gunakan aturan bahasa";
+"Dictation Language" = "Bahasa dikte";
+"Keyboard Shortcut" = "Pintasan papan ketik";
+"Microphone & Speech Recognition Allowed" = "Mikrofon dan pengenalan ucapan diizinkan";
+"PP will move the app to the Trash and clear its settings." = "PP akan memindahkan app ke Tong Sampah dan menghapus pengaturannya.";
+"Translation Settings" = "Terjemahan";

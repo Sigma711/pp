@@ -17,8 +17,6 @@
 "PP will map the microphone key on this keyboard to F5 until you quit." = "До выхода из PP клавиша микрофона на этой клавиатуре будет работать как F5.";
 "Enable" = "Включить";
 "Cancel" = "Отменить";
-"Translate to %@" = "Язык перевода · %@";
-"Dictation Language · %@" = "Язык диктовки · %@";
 "Dictate and Translate to %@" = "Диктовка с переводом · %@";
 "Dictate Without Translating" = "Диктовка без перевода";
 "Quit PP" = "Завершить PP";
@@ -26,8 +24,8 @@
 "Translation" = "Перевод";
 "Dictionary" = "Словарь";
 "Local translation failed. Try a shorter selection." = "Не удалось перевести текст на устройстве. Выделите фрагмент покороче.";
-"Allow microphone and speech recognition from the PP menu." = "Разрешите доступ к микрофону и распознаванию речи в меню PP.";
-"Click in an editable text field first." = "Сначала нажмите в поле ввода текста.";
+"Allow microphone and speech recognition in PP Settings." = "Разрешите доступ к микрофону и распознаванию речи в настройках PP.";
+"Dictation is unavailable here. Try an unprotected text field." = "Здесь диктовка недоступна. Попробуйте незащищённое текстовое поле.";
 "Preparing to dictate…" = "Подготовка к диктовке…";
 "Listening · Press F5 to stop" = "Слушаю · Нажмите F5 для остановки";
 "Translation failed. Copy the original from the PP menu." = "Не удалось перевести текст. Скопируйте оригинал из меню PP.";
@@ -47,7 +45,6 @@
 "Cancel Download" = "Отменить загрузку";
 "Install %@ and Restart" = "Установить %@ и перезапустить PP";
 "Installing Update…" = "Установка обновления…";
-"Release Notes…" = "Примечания к выпуску…";
 "Discard Download" = "Удалить загруженный файл";
 "Verifying Download…" = "Проверка загруженного файла…";
 "Pin" = "Закрепить";
@@ -62,6 +59,5 @@
 "Expand Original" = "Развернуть оригинал";
 "Collapse Original" = "Свернуть оригинал";
 "Translating…" = "Идёт перевод…";
-"Automatic" = "Автоматически";
 "Translate Dictation" = "Переводить диктовку";
 "Finishing dictation…" = "Завершение диктовки…";

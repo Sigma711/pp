@@ -16,6 +16,8 @@ pub(super) struct Range {
 
 pub(super) const UTF8: u32 = 0x0800_0100;
 pub(super) const AX_RANGE: u32 = 4;
+pub(super) const AX_ATTRIBUTE_UNSUPPORTED: i32 = -25205;
+pub(super) const AX_NO_VALUE: i32 = -25212;
 pub(super) const SESSION_EVENT_TAP: u32 = 1;
 pub(super) const HEAD_INSERT_TAP: u32 = 0;
 pub(super) const ACTIVE_EVENT_TAP: u32 = 0;

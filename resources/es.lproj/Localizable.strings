@@ -17,8 +17,6 @@
 "PP will map the microphone key on this keyboard to F5 until you quit." = "PP asignará F5 a la tecla del micrófono de este teclado hasta que cierres la app.";
 "Enable" = "Activar";
 "Cancel" = "Cancelar";
-"Translate to %@" = "Idioma de traducción · %@";
-"Dictation Language · %@" = "Idioma de dictado · %@";
 "Dictate and Translate to %@" = "Dictar y traducir · %@";
 "Dictate Without Translating" = "Dictar sin traducir";
 "Quit PP" = "Salir de PP";
@@ -26,8 +24,8 @@
 "Translation" = "Traducción";
 "Dictionary" = "Diccionario";
 "Local translation failed. Try a shorter selection." = "No se pudo traducir en el dispositivo. Selecciona un texto más corto.";
-"Allow microphone and speech recognition from the PP menu." = "Permite el micrófono y el reconocimiento de voz desde el menú de PP.";
-"Click in an editable text field first." = "Primero, haz clic en un campo de texto editable.";
+"Allow microphone and speech recognition in PP Settings." = "Permite el micrófono y el reconocimiento de voz en los ajustes de PP.";
+"Dictation is unavailable here. Try an unprotected text field." = "Aquí no se puede dictar. Prueba en un campo de texto sin protección.";
 "Preparing to dictate…" = "Preparando el dictado…";
 "Listening · Press F5 to stop" = "Escuchando · Pulsa F5 para terminar";
 "Translation failed. Copy the original from the PP menu." = "No se pudo traducir. Copia el texto original desde el menú de PP.";
@@ -47,7 +45,6 @@
 "Cancel Download" = "Cancelar descarga";
 "Install %@ and Restart" = "Instalar %@ y reiniciar";
 "Installing Update…" = "Instalando la actualización…";
-"Release Notes…" = "Notas de la versión…";
 "Discard Download" = "Descartar descarga";
 "Verifying Download…" = "Verificando la descarga…";
 "Pin" = "Fijar";
@@ -62,6 +59,5 @@
 "Expand Original" = "Mostrar original";
 "Collapse Original" = "Ocultar original";
 "Translating…" = "Traduciendo…";
-"Automatic" = "Automático";
 "Translate Dictation" = "Traducir dictado";
 "Finishing dictation…" = "Finalizando dictado…";

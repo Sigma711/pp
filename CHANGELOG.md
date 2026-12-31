@@ -1,5 +1,27 @@
 # Changelog
 
+**English** · [简体中文](docs/i18n/zh-Hans/CHANGELOG.md) · [繁體中文](docs/i18n/zh-Hant/CHANGELOG.md) · [Español](docs/i18n/es/CHANGELOG.md) · [Français](docs/i18n/fr/CHANGELOG.md) · [Português](docs/i18n/pt/CHANGELOG.md) · [Deutsch](docs/i18n/de/CHANGELOG.md) · [Русский](docs/i18n/ru/CHANGELOG.md) · [العربية](docs/i18n/ar/CHANGELOG.md) · [فارسی](docs/i18n/fa/CHANGELOG.md) · [Bahasa](docs/i18n/id/CHANGELOG.md) · [日本語](docs/i18n/ja/CHANGELOG.md) · [한국어](docs/i18n/ko/CHANGELOG.md)
+
+## 0.1.2
+
+### ✨ New features
+
+- Set separate global shortcuts for translating selected text and clipboard text in **Settings → General**. Both are optional.
+- PP can download a smaller update when the translation model already on your Mac matches the new release. Versions through 0.1.1 still download the full ZIP.
+
+### 🛠 Improvements
+
+- Settings now groups controls under General, Translation, Dictation, Permissions and Updates. Choose a fixed target or use language rules on the Translation page.
+- Read the documentation and release notes in any of the 13 interface languages.
+- Release builds can use a stable Developer ID identity to help macOS recognize subsequent updates. Switching from an ad hoc build may require granting access again.
+- The cat menu keeps common actions at the top level. Open Settings to change preferences.
+
+### 🩹 Bug fixes
+
+- In-app updates replace PP at its installed path and remove the previous app after a successful handoff.
+- F5 now recognizes multiline editors that allow replacing text through their value and selection. When an editor cannot accept text directly, use **Copy Uninserted Text** in the cat menu.
+- F5 can now find the editor through the active app when macOS fails to report focus. Fixed dictation in plain WebKit text areas.
+
 ## 0.1.1
 
 ### ✨ New features

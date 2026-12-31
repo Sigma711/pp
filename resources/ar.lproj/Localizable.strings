@@ -17,8 +17,6 @@
 "PP will map the microphone key on this keyboard to F5 until you quit." = "سيعمل مفتاح الميكروفون على لوحة المفاتيح هذه كمفتاح F5 حتى تنهي PP.";
 "Enable" = "تمكين";
 "Cancel" = "إلغاء";
-"Translate to %@" = "ترجمة إلى %@";
-"Dictation Language · %@" = "لغة الإملاء · %@";
 "Dictate and Translate to %@" = "إملاء وترجمة إلى %@";
 "Dictate Without Translating" = "إملاء دون ترجمة";
 "Quit PP" = "إنهاء PP";
@@ -26,8 +24,8 @@
 "Translation" = "الترجمة";
 "Dictionary" = "القاموس";
 "Local translation failed. Try a shorter selection." = "فشلت الترجمة على الجهاز. جرّب تحديد نص أقصر.";
-"Allow microphone and speech recognition from the PP menu." = "اسمح باستخدام الميكروفون والتعرف على الكلام من قائمة PP.";
-"Click in an editable text field first." = "انقر أولًا في حقل نص قابل للتحرير.";
+"Allow microphone and speech recognition in PP Settings." = "اسمح باستخدام الميكروفون والتعرّف على الكلام من إعدادات PP.";
+"Dictation is unavailable here. Try an unprotected text field." = "الإملاء غير متاح هنا. جرّب حقل نص غير محمي.";
 "Preparing to dictate…" = "جارٍ التحضير للإملاء…";
 "Listening · Press F5 to stop" = "جارٍ الاستماع · اضغط على F5 للإيقاف";
 "Translation failed. Copy the original from the PP menu." = "فشلت الترجمة. انسخ النص الأصلي من قائمة PP.";
@@ -47,7 +45,6 @@
 "Cancel Download" = "إلغاء التنزيل";
 "Install %@ and Restart" = "تثبيت %@ وإعادة التشغيل";
 "Installing Update…" = "جارٍ تثبيت التحديث…";
-"Release Notes…" = "ملاحظات الإصدار…";
 "Discard Download" = "حذف الملف المنزّل";
 "Verifying Download…" = "جارٍ التحقق من الملف المنزّل…";
 "Pin" = "تثبيت";
@@ -62,6 +59,5 @@
 "Expand Original" = "توسيع النص الأصلي";
 "Collapse Original" = "طي النص الأصلي";
 "Translating…" = "جارٍ الترجمة…";
-"Automatic" = "تلقائي";
 "Translate Dictation" = "ترجمة الإملاء";
 "Finishing dictation…" = "جارٍ إنهاء الإملاء…";

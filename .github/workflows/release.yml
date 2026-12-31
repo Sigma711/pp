@@ -39,7 +39,56 @@ jobs:
           git switch --detach "$VERIFIED_COMMIT"
           test "$TAG" = "v$(plutil -extract CFBundleShortVersionString raw Info.plist)"
           ./scripts/release-notes.sh "$TAG" > "$RUNNER_TEMP/notes.md"
+      - name: Prepare Developer ID signing
+        id: signing
+        env:
+          PP_APPLE_TEAM_ID: ${{ vars.PP_APPLE_TEAM_ID }}
+          PP_DEVELOPER_ID_P12_BASE64: ${{ secrets.PP_DEVELOPER_ID_P12_BASE64 }}
+          PP_DEVELOPER_ID_P12_PASSWORD: ${{ secrets.PP_DEVELOPER_ID_P12_PASSWORD }}
+          HOSTING: ${{ runner.environment }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$PP_APPLE_TEAM_ID$PP_DEVELOPER_ID_P12_BASE64$PP_DEVELOPER_ID_P12_PASSWORD" ]]; then
+            echo "::notice::No Developer ID signing is configured. This build uses an ad-hoc signature."
+            exit 0
+          fi
+          if [[ ! "$PP_APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ||
+                -z "$PP_DEVELOPER_ID_P12_BASE64" || -z "$PP_DEVELOPER_ID_P12_PASSWORD" ]]; then
+            echo "::error::Developer ID signing requires PP_APPLE_TEAM_ID and both certificate secrets."
+            exit 1
+          fi
+          if [[ "$HOSTING" != github-hosted ]]; then
+            echo "::error::Developer ID signing requires a GitHub-hosted runner."
+            exit 1
+          fi
+          umask 077
+          signing_dir=$(mktemp -d "$RUNNER_TEMP/pp-signing.XXXXXXXX")
+          keychain="$signing_dir/codesign.keychain-db"
+          certificate="$signing_dir/developer-id.p12"
+          trap 'rm -f "$certificate"' EXIT
+          printf 'directory=%s\nkeychain=%s\n' "$signing_dir" "$keychain" >> "$GITHUB_OUTPUT"
+          printf '%s' "$PP_DEVELOPER_ID_P12_BASE64" | /usr/bin/base64 -D > "$certificate"
+          keychain_password=$(/usr/bin/openssl rand -hex 32)
+          /usr/bin/security create-keychain -p "$keychain_password" "$keychain"
+          /usr/bin/security set-keychain-settings -lut 3600 "$keychain"
+          /usr/bin/security unlock-keychain -p "$keychain_password" "$keychain"
+          /usr/bin/security import "$certificate" -k "$keychain" -f pkcs12 \
+            -P "$PP_DEVELOPER_ID_P12_PASSWORD" -T /usr/bin/codesign
+          /usr/bin/security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" >/dev/null
+          identity=$(/usr/bin/security find-identity -v -p codesigning "$keychain" |
+            /usr/bin/awk -v team="$PP_APPLE_TEAM_ID" '
+              /"Developer ID Application: / && $0 ~ ("\\(" team "\\)\"[[:space:]]*$") { print $2 }
+            ')
+          if [[ ! "$identity" =~ ^[A-Fa-f0-9]{40}$ ]]; then
+            echo "::error::The keychain must contain exactly one valid Developer ID Application identity for the configured team."
+            exit 1
+          fi
+          printf 'identity=%s\n' "$identity" >> "$GITHUB_OUTPUT"
       - name: Test and package
+        env:
+          PP_APPLE_TEAM_ID: ${{ vars.PP_APPLE_TEAM_ID }}
+          PP_CODESIGN_IDENTITY: ${{ steps.signing.outputs.identity }}
+          PP_CODESIGN_KEYCHAIN: ${{ steps.signing.outputs.keychain }}
         run: |
           rustup update stable --no-self-update
           rustup default stable
@@ -47,6 +96,17 @@ jobs:
           cargo fetch --locked
           CARGO_NET_OFFLINE=true make smoke
           ./package.sh
+      - name: Remove temporary signing keychain
+        if: ${{ always() && steps.signing.outputs.directory != '' }}
+        env:
+          SIGNING_DIR: ${{ steps.signing.outputs.directory }}
+          SIGNING_KEYCHAIN: ${{ steps.signing.outputs.keychain }}
+        run: |
+          set -euo pipefail
+          trap 'rm -rf "$SIGNING_DIR"' EXIT
+          if [[ -f "$SIGNING_KEYCHAIN" ]]; then
+            /usr/bin/security delete-keychain "$SIGNING_KEYCHAIN"
+          fi
       - name: Install the verified ORAS binary
         run: |
           set -euo pipefail
@@ -63,6 +123,10 @@ jobs:
         run: |
           set -euo pipefail
           archive="PP-${TAG#v}-macOS-arm64.zip"
+          deltas=("${archive%.zip}"-delta-*.zip)
+          test "${#deltas[@]}" -eq 1
+          delta="${deltas[0]}"
+          test -s "$delta"
           image="${archive%.zip}.dmg"
           repository=$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
           ref="ghcr.io/$repository:$TAG"
@@ -73,10 +137,10 @@ jobs:
             --annotation "org.opencontainers.image.revision=$VERIFIED_COMMIT" \
             --annotation "org.opencontainers.image.version=$TAG" \
             --annotation "org.opencontainers.image.title=PP for macOS arm64" \
-            "$archive:application/zip" "$image:application/x-apple-diskimage" SHA256SUMS:text/plain
+            "$archive:application/zip" "$delta:application/zip" "$image:application/x-apple-diskimage" SHA256SUMS:text/plain
           oras manifest fetch "$ref" > manifest.json
-          for file in "$archive" "$image" SHA256SUMS; do
+          for file in "$archive" "$delta" "$image" SHA256SUMS; do
             grep -q "$(shasum -a 256 "$file" | cut -d' ' -f1)" manifest.json
           done
           gh release create "$TAG" --verify-tag --title "PP $TAG" \
-            --notes-file "$RUNNER_TEMP/notes.md" "$image" "$archive" SHA256SUMS
+            --notes-file "$RUNNER_TEMP/notes.md" "$image" "$archive" "$delta" SHA256SUMS

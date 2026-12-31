@@ -1,5 +1,5 @@
 "Translation Rules" = "قواعد ترجمه";
-"Any language" = "هر زبانی";
+"Other languages" = "زبان‌های دیگر";
 "Add source language" = "افزودن زبان مبدأ";
 "Specific languages take priority. Chinese includes Simplified and Traditional." = "زبان‌های مشخص‌شده اولویت دارند. چینی شامل چینی ساده و سنتی است.";
 "Record Shortcut…" = "ثبت میانبر…";
@@ -10,8 +10,14 @@
 "Updates" = "به‌روزرسانی‌ها";
 "Target for %@" = "زبان مقصد برای %@";
 "Remove language" = "حذف زبان";
-"More Settings" = "تنظیمات بیشتر";
 "Appearance" = "ظاهر";
 "Follow System" = "مطابق سیستم";
 "Light" = "روشن";
 "Dark" = "تیره";
+"Target Language" = "زبان مقصد";
+"Use Language Rules" = "پیروی از قواعد زبان";
+"Dictation Language" = "زبان دیکته";
+"Keyboard Shortcut" = "میانبر صفحه‌کلید";
+"Microphone & Speech Recognition Allowed" = "دسترسی به میکروفون و تشخیص گفتار مجاز است";
+"PP will move the app to the Trash and clear its settings." = "PP برنامه را به سطل زباله می‌برد و تنظیمات آن را پاک می‌کند.";
+"Translation Settings" = "ترجمه";

@@ -17,8 +17,6 @@
 "PP will map the microphone key on this keyboard to F5 until you quit." = "PP will map the microphone key on this keyboard to F5 until you quit.";
 "Enable" = "Enable";
 "Cancel" = "Cancel";
-"Translate to %@" = "Translate to %@";
-"Dictation Language · %@" = "Dictation Language · %@";
 "Dictate and Translate to %@" = "Dictate and Translate to %@";
 "Dictate Without Translating" = "Dictate Without Translating";
 "Quit PP" = "Quit PP";
@@ -26,8 +24,8 @@
 "Translation" = "Translation";
 "Dictionary" = "Dictionary";
 "Local translation failed. Try a shorter selection." = "Local translation failed. Try a shorter selection.";
-"Allow microphone and speech recognition from the PP menu." = "Allow microphone and speech recognition from the PP menu.";
-"Click in an editable text field first." = "Click in an editable text field first.";
+"Allow microphone and speech recognition in PP Settings." = "Allow microphone and speech recognition in PP Settings.";
+"Dictation is unavailable here. Try an unprotected text field." = "Dictation is unavailable here. Try an unprotected text field.";
 "Preparing to dictate…" = "Preparing to dictate…";
 "Listening · Press F5 to stop" = "Listening · Press F5 to stop";
 "Translation failed. Copy the original from the PP menu." = "Translation failed. Copy the original from the PP menu.";
@@ -47,7 +45,6 @@
 "Cancel Download" = "Cancel Download";
 "Install %@ and Restart" = "Install %@ and Restart";
 "Installing Update…" = "Installing Update…";
-"Release Notes…" = "Release Notes…";
 "Discard Download" = "Discard Download";
 "Verifying Download…" = "Verifying Download…";
 "Pin" = "Pin";
@@ -62,6 +59,5 @@
 "Expand Original" = "Expand Original";
 "Collapse Original" = "Collapse Original";
 "Translating…" = "Translating…";
-"Automatic" = "Automatic";
 "Translate Dictation" = "Translate Dictation";
 "Finishing dictation…" = "Finishing dictation…";

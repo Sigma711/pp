@@ -1,7 +1,7 @@
 //! Main-thread controller. Only owned text and a request ID cross the worker boundary.
 mod cards;
 use crate::{
-    access::{self, Target},
+    access::{self, Capture, Target},
     engine, lifecycle, menu,
     platform::{call, enabled, on_main, t},
     translate, update, voice,
@@ -9,7 +9,7 @@ use crate::{
 use std::cell::RefCell;
 
 struct Dictation {
-    target: Target,
+    target: Option<Target>,
     locale: String,
     destination: Option<(&'static str, &'static str)>,
 }
@@ -94,12 +94,12 @@ pub fn handle(command: &str) {
         "closeAll" => close_cards(),
         "preferences" => menu::show_preferences(busy(), connect(), "show"),
         "preferences.refresh" => menu::show_preferences(busy(), connect(), ""),
-        "shortcut.clear" => {
-            call("clearShortcut", "", "");
+        _ if !busy() && command.starts_with("shortcut.clear:") => {
+            call("clearShortcut", &command["shortcut.clear:".len()..], "");
         }
         _ if command.starts_with("route:") => crate::routes::edit(&command[6..]),
-        "shortcut" => {
-            call("shortcut", "", "");
+        _ if !busy() && command.starts_with("shortcut:") => {
+            call("shortcut", &command["shortcut:".len()..], "");
         }
         "selection" if !busy() => {
             if !access::trusted() {
@@ -146,7 +146,10 @@ pub fn handle(command: &str) {
             connect();
         }
         "access" => crate::permissions::accessibility(),
-        "authorize" => crate::permissions::audio(finish),
+        "authorize" => crate::permissions::audio(|result| {
+            finish(result);
+            menu::show_preferences(busy(), connect(), "");
+        }),
         "map" => {
             if call(
                 "confirm",
@@ -332,12 +335,34 @@ fn toggle() {
     }
     close();
     if !voice::authorized() {
-        return report(t(
-            "Allow microphone and speech recognition from the PP menu.",
-        ));
+        return report(t("Allow microphone and speech recognition in PP Settings."));
     }
-    let Some(target) = Target::capture() else {
-        return report(t("Click in an editable text field first."));
+    match Target::capture() {
+        Capture::Pending(pid) => {
+            // WebKit may create its accessibility tree on the first query.
+            // Retry once without blocking the main queue or following focus.
+            let token = STATE.with_borrow(|s| s.request);
+            crate::platform::later(85, move || {
+                if STATE.with_borrow(|s| s.request == token) && !busy() {
+                    begin_dictation(Target::capture_for(pid));
+                }
+            });
+        }
+        capture => begin_dictation(capture),
+    }
+}
+
+fn begin_dictation(capture: Capture) {
+    let target = match capture {
+        Capture::Target(target) => Some(target),
+        // An opaque editor can still use dictation. Never redirect its result
+        // to a field discovered later, or replace the clipboard automatically.
+        Capture::Unavailable => None,
+        Capture::Blocked | Capture::Pending(_) => {
+            return report(t(
+                "Dictation is unavailable here. Try an unprotected text field.",
+            ));
+        }
     };
     let locale = menu::locale();
     let destination = enabled("translated").then(|| crate::routes::destination(&locale));
@@ -353,6 +378,14 @@ fn toggle() {
     status(&t("Preparing to dictate…"), "mic");
     voice::start(
         &locale,
+        || {
+            STATE.with_borrow(|s| {
+                s.dictation.as_ref().is_some_and(|d| match &d.target {
+                    Some(target) => target.still_focused(),
+                    None => matches!(Target::capture(), Capture::Unavailable),
+                })
+            })
+        },
         || status(&t("Listening · Press F5 to stop"), "recording"),
         recognized,
     );
@@ -398,7 +431,7 @@ fn insert(text: String) {
         return;
     };
     access::set_lookup_enabled(true);
-    if session.target.insert(&text) {
+    if session.target.is_some_and(|target| target.insert(&text)) {
         close()
     } else {
         recover(text, "Text wasn’t inserted. Copy it from the PP menu.")

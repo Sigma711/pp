@@ -1,6 +1,15 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
+identity=${PP_CODESIGN_IDENTITY:-}
+team=${PP_APPLE_TEAM_ID:-}
+keychain=${PP_CODESIGN_KEYCHAIN:-}
+if [[ -n "$identity$team$keychain" ]]; then
+  if [[ -z "$identity" || "$identity" == - || ! "$team" =~ ^[A-Z0-9]{10}$ ]]; then
+    echo "Developer ID signing requires PP_CODESIGN_IDENTITY and a valid PP_APPLE_TEAM_ID." >&2
+    exit 1
+  fi
+fi
 out=${1:-"$PWD/dist"}
 mkdir -p "$out"
 tmp=$(mktemp -d "$out/.build.XXXXXX")
@@ -12,6 +21,8 @@ mkdir -p "$app/Contents/MacOS" "$res" "$icons"
 cp assets/PP.png "$res"
 cp assets/languages.tsv "$res"
 ditto resources "$res"
+version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
+./scripts/release-notes.sh "v$version" > "$res/ReleaseNotes.md"
 test -s dist/Engine/model.gguf || { echo "Run ./fetch-model.sh dist/Engine first" >&2; exit 1; }
 ditto dist/Engine "$res/Engine"
 cp assets/Rust-licenses.txt "$res/Engine/licenses/"
@@ -27,8 +38,25 @@ export MACOSX_DEPLOYMENT_TARGET
 target=aarch64-apple-darwin
 cargo build --release --locked --offline --bin pp --target "$target" --target-dir "$tmp/rust"
 install -m 755 "$tmp/rust/$target/release/pp" "$app/Contents/MacOS/PP"
-codesign --sign - --identifier local.lilt.mac "$app"
-codesign --verify --strict "$app"
+if [[ -n "$identity" ]]; then
+  signing=(--sign "$identity" --force --timestamp --options runtime)
+  if [[ -n "$keychain" ]]; then
+    signing+=(--keychain "$keychain")
+  fi
+  certificate="anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = \"$team\""
+  # The engine directory contains a command-line executable and its dylibs.
+  test -x "$res/Engine/bin/llama-completion"
+  for binary in "$res/Engine/bin/"*; do
+    if [[ -f "$binary" && ! -L "$binary" ]]; then
+      codesign "${signing[@]}" "$binary"
+      codesign --verify --strict --test-requirement "$certificate" "$binary"
+    fi
+  done
+  codesign "${signing[@]}" --identifier local.lilt.mac "$app"
+  codesign --verify --strict --test-requirement "identifier \"local.lilt.mac\" and $certificate" "$app"
+else
+  codesign --sign - --identifier local.lilt.mac "$app"
+fi
 codesign --verify --deep --strict "$app"
 # A directory merge would leave removed resources inside the signed bundle.
 dest="$out/PP.app"

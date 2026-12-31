@@ -1,5 +1,5 @@
 "Translation Rules" = "翻訳ルール";
-"Any language" = "すべての言語";
+"Other languages" = "その他の言語";
 "Add source language" = "翻訳元の言語を追加";
 "Specific languages take priority. Chinese includes Simplified and Traditional." = "個別の言語設定を優先します。中国語には簡体字と繁体字が含まれます。";
 "Record Shortcut…" = "ショートカットを登録…";
@@ -10,8 +10,14 @@
 "Updates" = "アップデート";
 "Target for %@" = "%@ の翻訳先";
 "Remove language" = "言語を削除";
-"More Settings" = "その他の設定";
 "Appearance" = "外観";
 "Follow System" = "システムに従う";
 "Light" = "ライト";
 "Dark" = "ダーク";
+"Target Language" = "翻訳先の言語";
+"Use Language Rules" = "言語ルールに従う";
+"Dictation Language" = "音声入力の言語";
+"Keyboard Shortcut" = "キーボードショートカット";
+"Microphone & Speech Recognition Allowed" = "マイクと音声認識を許可済み";
+"PP will move the app to the Trash and clear its settings." = "PP をゴミ箱に移動し、設定を消去します。";
+"Translation Settings" = "翻訳";

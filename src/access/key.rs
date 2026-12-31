@@ -48,6 +48,8 @@ impl Key {
             DOWN if repeated && self.consumed => Decision::Consume,
             DOWN if !repeated => {
                 // Quartz can label plain F5 with the Fn flag, so check physical Fn separately.
+                // A missed Fn release must not suppress later plain F5 presses.
+                self.fn_held &= flags & SECONDARY_FN != 0;
                 self.consumed = !self.fn_held && flags & MODIFIERS == 0 && !physical_fn();
                 if self.consumed {
                     Decision::Toggle
@@ -96,6 +98,13 @@ mod tests {
         assert_eq!(key.handle(DOWN, F5, SECONDARY_FN, false, || false), Forward);
         assert_eq!(key.handle(FLAGS, FN, 0, false, || false), Forward);
         assert_eq!(key.handle(DOWN, F5, SECONDARY_FN, false, || false), Toggle);
-        assert_eq!(Key::new(true).handle(DOWN, F5, 0, false, || false), Forward);
+        assert_eq!(Key::new(true).handle(DOWN, F5, 0, false, || true), Forward);
+    }
+
+    #[test]
+    fn recovers_from_a_missing_fn_release() {
+        let mut key = Key::new(false);
+        key.handle(FLAGS, FN, SECONDARY_FN, false, || true);
+        assert_eq!(key.handle(DOWN, F5, 0, false, || false), Toggle);
     }
 }

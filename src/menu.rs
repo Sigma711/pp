@@ -29,9 +29,7 @@ pub fn label((code, name): (&str, &str)) -> String {
 struct Item {
     title: String,
     action: String,
-    state: i32,
     enabled: bool,
-    children: Vec<Item>,
 }
 impl Item {
     fn new(title: String, action: &str) -> Self {
@@ -39,78 +37,15 @@ impl Item {
             title,
             action: action.into(),
             enabled: true,
-            ..Self::default()
         }
-    }
-    fn checked(mut self, value: bool) -> Self {
-        self.state = i32::from(value);
-        self
     }
     fn active(mut self, value: bool) -> Self {
         self.enabled = value;
         self
     }
-    fn group(title: String, children: Vec<Item>) -> Self {
-        Self {
-            children,
-            ..Self::new(title, "")
-        }
-    }
 }
 fn item(key: &str, action: &str) -> Item {
     Item::new(t(key), action)
-}
-
-fn preferences(items: &mut Vec<Item>) {
-    let destination = label(routes::destination(&locale()));
-    let mut dictation = vec![];
-    let current = locale();
-    let mut voices: Vec<_> = voice::locales()
-        .into_iter()
-        .map(|code| {
-            Item::new(label((&code, &code)), &format!("voice:{code}"))
-                .checked(code.replace('_', "-") == current.replace('_', "-"))
-        })
-        .collect();
-    voices.sort_by(|a, b| a.title.cmp(&b.title));
-    dictation.push(Item::group(
-        call("t", "Dictation Language · %@", &label((&current, &current))),
-        voices,
-    ));
-    let translated = enabled("translated");
-    dictation.push(item("Dictate Without Translating", "translated:0").checked(!translated));
-    dictation.push(
-        Item::new(
-            call("t", "Dictate and Translate to %@", &destination),
-            "translated:1",
-        )
-        .checked(translated),
-    );
-    dictation.push(if lifecycle::mapping_enabled() {
-        item("Restore Microphone Key", "restore")
-    } else {
-        item("Remap Microphone Key to F5…", "map")
-    });
-    items.push(Item::group(t("Dictation"), dictation));
-
-    items.push(
-        item("Use Previous Context in Long Texts", "context")
-            .checked(!enabled("independentChunks")),
-    );
-    let interface = read("interfaceLanguage");
-    let locales = call("locales", "", "");
-    let options = std::iter::once("")
-        .chain(locales.split_terminator(','))
-        .map(|code| {
-            let name = if code.is_empty() {
-                t("System Default")
-            } else {
-                call("selfName", code, "")
-            };
-            Item::new(name, &format!("interfaceLanguage:{code}")).checked(code == interface)
-        })
-        .collect();
-    items.push(Item::group(t("Interface Language"), options));
 }
 
 fn main_items(busy: bool, unsent: bool, count: usize, available: bool) -> Vec<Item> {
@@ -124,23 +59,6 @@ fn main_items(busy: bool, unsent: bool, count: usize, available: bool) -> Vec<It
     }
     items.push(item("Translate Selected Text", "selection").active(!busy));
     items.push(item("Translate Clipboard", "clipboard").active(!busy));
-    let selected = routes::fixed();
-    let mut targets: Vec<_> = languages()
-        .map(|pair| {
-            Item::new(label(pair), &format!("target:{}", pair.0)).checked(Some(pair) == selected)
-        })
-        .collect();
-    targets.sort_by(|a, b| a.title.cmp(&b.title));
-    targets.insert(0, Item::default());
-    targets.insert(0, item("Automatic", "target:").checked(selected.is_none()));
-    items.push(Item::group(
-        call(
-            "t",
-            "Translate to %@",
-            &selected.map(label).unwrap_or_else(|| t("Automatic")),
-        ),
-        targets,
-    ));
     if count > 0 {
         items.push(item("Close All Translations", "closeAll"));
     }
@@ -157,50 +75,83 @@ fn main_items(busy: bool, unsent: bool, count: usize, available: bool) -> Vec<It
 }
 
 pub fn check() -> bool {
-    let mut settings = vec![];
-    preferences(&mut settings);
-    let mut items = main_items(false, false, 0, false);
-    items.extend(settings);
+    let items = main_items(false, false, 0, false);
     call("validateMenu", &serde_json::to_string(&items).unwrap(), "") == "1"
+        && call("validatePreferences", &preferences(false, false), "") == "1"
 }
 
-pub fn show_preferences(busy: bool, installed: bool, mode: &str) {
-    let mut settings = vec![];
-    preferences(&mut settings);
-
-    let mut permissions = vec![if !access::trusted() {
-        item("Allow Accessibility Access…", "access")
-    } else if installed {
-        item("Look Up Enabled · F5 to Dictate", "").active(false)
-    } else {
-        item("Reconnect F5", "connect")
-    }];
-    if !voice::authorized() {
-        permissions.push(item("Allow Microphone & Speech Recognition…", "authorize"))
+fn preferences(busy: bool, installed: bool) -> String {
+    fn option(code: &str, name: String) -> serde_json::Value {
+        serde_json::json!({"code": code, "name": name})
     }
-    settings.push(Item::group(t("Permissions"), permissions));
-    let login = lifecycle::login_status();
-    settings.push(Item::default());
-    settings.push(
-        Item::group(
-            t("Uninstall PP"),
-            vec![item("Move to Trash and Clear Settings", "remove")],
-        )
-        .active(!busy && !update::downloading()),
-    );
+
+    let current = locale();
+    let mut voices = voice::locales();
+    let current_voice = voices
+        .iter()
+        .find(|code| code.replace('_', "-") == current.replace('_', "-"))
+        .cloned()
+        .unwrap_or_else(|| {
+            voices.push(current.clone());
+            current.clone()
+        });
+    let mut voices: Vec<_> = voices
+        .into_iter()
+        .map(|code| (label((&code, &code)), code))
+        .collect();
+    voices.sort();
+    let voices: Vec<_> = voices
+        .into_iter()
+        .map(|(name, code)| option(&code, name))
+        .collect();
+
+    let interface_options: Vec<_> = std::iter::once("")
+        .chain(call("locales", "", "").split_terminator(','))
+        .map(|code| {
+            let name = if code.is_empty() {
+                t("System Default")
+            } else {
+                call("selfName", code, "")
+            };
+            option(code, name)
+        })
+        .collect();
+    let interface = read("interfaceLanguage");
+
     let (frequency, automatic) = update::settings();
     let mut languages: Vec<_> = languages().map(|pair| (label(pair), pair.0)).collect();
     languages.sort();
     let languages: Vec<_> = languages
         .into_iter()
-        .map(|(name, code)| serde_json::json!({"code":code,"name":name}))
+        .map(|(name, code)| option(code, name))
         .collect();
-    let data = serde_json::json!({
-        "settings":settings,"languages":languages,"routes":routes::Routes::load().0,
-        "login":login,"busy":busy,"frequency":frequency,"automatic":automatic,
-        "shortcut":call("shortcutLabel","","")
-    });
-    call("preferences", &data.to_string(), mode);
+    serde_json::json!({
+        "languages": languages,
+        "routes": routes::Routes::load().0,
+        "target": routes::fixed().map_or("", |(code, _)| code),
+        "useContext": !enabled("independentChunks"),
+        "voices": voices,
+        "voice": current_voice,
+        "dictationTarget": label(routes::destination(&current)),
+        "translateDictation": enabled("translated"),
+        "mapping": lifecycle::mapping_enabled(),
+        "accessibility": access::trusted(),
+        "connected": installed,
+        "audioAllowed": voice::authorized(),
+        "interfaceOptions": interface_options,
+        "interfaceCode": if interface_options.iter().any(|option| option["code"] == interface) { interface } else { String::new() },
+        "canRemove": !busy && !update::downloading(),
+        "login": lifecycle::login_status(),
+        "busy": busy,
+        "frequency": frequency,
+        "automatic": automatic,
+        "shortcut": call("shortcutLabel", "selection", ""),
+        "clipboardShortcut": call("shortcutLabel", "clipboard", "")
+    }).to_string()
+}
+
+pub fn show_preferences(busy: bool, installed: bool, mode: &str) {
+    call("preferences", &preferences(busy, installed), mode);
 }
 
 pub fn render(busy: bool, unsent: bool) {
@@ -228,7 +179,25 @@ fn menu_keeps_update_status_out_and_shows_close_all_only_with_cards() {
             actions.iter().filter(|s| s.starts_with("update.")).count(),
             1
         );
-        assert_eq!(&actions[..2], &["selection", "clipboard"]);
+        let expected = if count == 0 {
+            vec![
+                "selection",
+                "clipboard",
+                "preferences",
+                "update.about",
+                "exit",
+            ]
+        } else {
+            vec![
+                "selection",
+                "clipboard",
+                "closeAll",
+                "preferences",
+                "update.about",
+                "exit",
+            ]
+        };
+        assert_eq!(actions, expected);
     }
 }
 

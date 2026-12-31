@@ -1,5 +1,5 @@
 "Translation Rules" = "Translation Rules";
-"Any language" = "Any language";
+"Other languages" = "Other languages";
 "Add source language" = "Add source language";
 "Specific languages take priority. Chinese includes Simplified and Traditional." = "Specific languages take priority. Chinese includes Simplified and Traditional.";
 "Record Shortcut…" = "Record Shortcut…";
@@ -10,8 +10,14 @@
 "Updates" = "Updates";
 "Target for %@" = "Target for %@";
 "Remove language" = "Remove language";
-"More Settings" = "More Settings";
 "Appearance" = "Appearance";
 "Follow System" = "Follow System";
 "Light" = "Light";
 "Dark" = "Dark";
+"Target Language" = "Target Language";
+"Use Language Rules" = "Use Language Rules";
+"Dictation Language" = "Dictation Language";
+"Keyboard Shortcut" = "Keyboard Shortcut";
+"Microphone & Speech Recognition Allowed" = "Microphone & Speech Recognition Allowed";
+"PP will move the app to the Trash and clear its settings." = "PP will move the app to the Trash and clear its settings.";
+"Translation Settings" = "Translation";

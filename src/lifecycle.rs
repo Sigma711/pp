@@ -112,7 +112,7 @@ mod native {
 
         fn bundle(&self) -> Result<BundleInfo> {
             Ok(BundleInfo {
-                path: read_string(1).ok_or(BUNDLE_ERROR)?.into(),
+                path: crate::installed::current_app().ok_or(BUNDLE_ERROR)?,
                 id: read_string(2).ok_or(BUNDLE_ERROR)?,
                 package_type: read_string(3).ok_or(BUNDLE_ERROR)?,
             })

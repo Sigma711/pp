@@ -1,5 +1,5 @@
 //! Translation rules are local preferences. A fixed target takes precedence until
-//! the user returns to Automatic or edits a rule.
+//! the user switches back to language rules or edits a rule.
 use crate::{
     menu::languages,
     platform::{call, read},

@@ -23,10 +23,8 @@ private final class DesktopAction: NSMenuItem {
 private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private struct MenuEntry: Decodable {
         let title: String
-        let action: String?
-        let state: Int
+        let action: String
         let enabled: Bool
-        let children: [MenuEntry]?
     }
 
     private let handler: @convention(c) (UnsafePointer<CChar>) -> Void
@@ -85,6 +83,10 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
         About.shared.update(json, mode: mode) { [weak self] in self?.send($0) }
     }
 
+    func applicationDidBecomeActive(_ notification: Notification) {
+        if Preferences.shared.isVisible { send("preferences.refresh") }
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         Shortcut.shared.stop()
         send("quit")
@@ -97,15 +99,9 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let entries = try? JSONDecoder().decode([MenuEntry].self, from: Data(json.utf8)) else {
             return false
         }
-        func flatten(_ items: [MenuEntry]) -> [MenuEntry] {
-            items + items.flatMap { flatten($0.children ?? []) }
-        }
-        let all = flatten(entries)
-        let actions = all.compactMap { $0.action }
-        return actions.filter { $0.hasPrefix("target:") }.count == 103
-            && actions.filter { $0.hasPrefix("interfaceLanguage:") }.count == I18n.supported.count + 1
-            && !all.contains { $0.title.contains("%@") }
-            && actions.contains("selection") && actions.contains("update.about")
+        return entries.filter { !$0.title.isEmpty }.map(\.action)
+            == ["selection", "clipboard", "preferences", "update.about", "exit"]
+            && entries.allSatisfy { !$0.title.contains("%@") }
     }
 
     func updateMenu(_ json: String) {
@@ -121,33 +117,13 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 menu.addItem(.separator())
                 continue
             }
-            let item: NSMenuItem
-            if let children = entry.children, !children.isEmpty {
-                let submenu = NSMenu()
-                submenu.autoenablesItems = false
-                buildMenu(submenu, entries: children)
-                item = NSMenuItem(title: entry.title, action: nil, keyEquivalent: "")
-                item.submenu = submenu
-            } else if let action = entry.action, !action.isEmpty {
-                item = DesktopAction(title: entry.title) { [weak self] in self?.send(action) }
-            } else {
-                item = NSMenuItem(title: entry.title, action: nil, keyEquivalent: "")
-            }
-            if entry.title.count > 42 && !entry.enabled {
-                item.toolTip = entry.title
-                item.title = String(entry.title.prefix(41)) + "…"
-            }
+            let item = DesktopAction(title: entry.title) { [weak self] in self?.send(entry.action) }
             if entry.action == "selection", let icon = NSApp.applicationIconImage.copy() as? NSImage {
                 icon.size = NSSize(width: 18, height: 18)
                 item.image = icon
             }
             item.representedObject = entry.action
             item.isEnabled = entry.enabled
-            switch entry.state {
-            case -1: item.state = .mixed
-            case 1: item.state = .on
-            default: item.state = .off
-            }
             menu.addItem(item)
         }
     }
@@ -218,6 +194,7 @@ public func call(
     switch String(cString: op) {
     case "t": return duplicate(value.isEmpty ? localizedText(key) : localizedText(key, value))
     case "label": return duplicate(I18n.locale.localizedString(forIdentifier: key))
+    case "locale": return duplicate(I18n.code)
     case "locales": return duplicate(I18n.supported.joined(separator: ","))
     case "selfName":
         return duplicate(key == "id" ? "Bahasa" : Locale(identifier: key).localizedString(forIdentifier: key))
@@ -242,14 +219,19 @@ public func call(
         if let id = UInt64(key) { desktop?.cards.close(id) }
     case "count": return duplicate(String(desktop?.cards.count ?? 0))
     case "transient": return duplicate(desktop?.cards.transient.map(String.init) ?? "")
+    case "validatePreferences": return duplicate(Preferences.validate(key) ? "1" : "0")
     case "validateMenu": return duplicate(Desktop.validateMenu(key) ? "1" : "0")
     case "menu": desktop?.updateMenu(key)
     case "updates": desktop?.updates(key, value)
     case "preferences": desktop?.preferences(key, value)
     case "recordingShortcut": return duplicate(Shortcut.shared.isRecording ? "1" : "0")
-    case "shortcut": Shortcut.shared.record()
-    case "clearShortcut": Shortcut.shared.clear()
-    case "shortcutLabel": return duplicate(Shortcut.shared.label)
+    case "shortcut":
+        if let action = ShortcutAction(rawValue: key) { Shortcut.shared.record(action) }
+    case "clearShortcut":
+        if let action = ShortcutAction(rawValue: key) { Shortcut.shared.clear(action) }
+    case "shortcutLabel":
+        guard let action = ShortcutAction(rawValue: key) else { return nil }
+        return duplicate(Shortcut.shared.label(action))
     case "detect": return duplicate(detectLanguage(key))
     case "privacy":
         guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?" + key)

@@ -1,6 +1,7 @@
 //! Check on the main queue, fetch off it. Only an explicit install event may restart PP.
 mod download;
 mod install;
+mod notes;
 mod release;
 mod schedule;
 
@@ -18,6 +19,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+const MODEL: &str = "Contents/Resources/Engine/model.gguf";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const FREQUENCY: &str = "updateFrequency";
 const AUTO: &str = "autoDownloadUpdates";
@@ -60,7 +62,11 @@ impl State {
             Self::Available(r, None) => call(
                 "t",
                 "PP %@ is available",
-                &format!("{} · {:.2} GB", r.version, r.size as f64 / 1e9),
+                &if r.size < 1_000_000_000 {
+                    format!("{} · {:.1} MB", r.version, r.size as f64 / 1e6)
+                } else {
+                    format!("{} · {:.2} GB", r.version, r.size as f64 / 1e9)
+                },
             ),
             Self::Fetching { percent: 100, .. } => t("Verifying Download…"),
             Self::Fetching { percent, .. } => call("t", "Downloading · %@", &format!("{percent}%")),
@@ -95,16 +101,6 @@ pub fn settings() -> (String, bool) {
     (frequency(), enabled(AUTO))
 }
 
-fn current_notes() -> &'static str {
-    include_str!("../CHANGELOG.md")
-        .split("\n## ")
-        .find_map(|section| {
-            let (version, notes) = section.split_once('\n')?;
-            (version.trim() == VERSION).then(|| notes.trim())
-        })
-        .unwrap_or_default()
-}
-
 fn render(mode: &str) {
     let data = STATE.with_borrow(|s| {
         let release = s.release();
@@ -120,7 +116,7 @@ fn render(mode: &str) {
         json!({
             "version": VERSION, "phase": phase, "status": s.status(),
             "notesVersion": release.map_or(VERSION, |r| &r.version),
-            "notes": release.map_or(current_notes(), |r| r.notes.as_str()),
+            "notes": notes::localized(release.map(|r| r.notes.as_str()).unwrap_or_else(|| notes::bundled()), &call("locale", "", "")),
             "last": read(LAST).parse::<u64>().unwrap_or_default(),
             "canInstall": crate::app::can_install(),
             "percent": if let State::Fetching{percent,..}=s { *percent } else {0},
@@ -308,10 +304,7 @@ fn start_install() {
     crate::app::prepare_install();
     render("");
     thread::spawn(move || {
-        let result = std::env::current_exe().ok().and_then(|exe| {
-            let app = exe.ancestors().nth(3)?;
-            install::install(app, archive.path(), &release.version).ok()
-        });
+        let result = install::install(archive.path(), &release.version, release.reuse_model).ok();
         drop(archive);
         on_main(move || {
             if result.is_some() {

@@ -1,5 +1,5 @@
 "Translation Rules" = "번역 규칙";
-"Any language" = "모든 언어";
+"Other languages" = "기타 언어";
 "Add source language" = "원문 언어 추가";
 "Specific languages take priority. Chinese includes Simplified and Traditional." = "언어별 설정을 우선 적용합니다. 중국어에는 간체와 번체가 모두 포함됩니다.";
 "Record Shortcut…" = "단축키 지정…";
@@ -10,8 +10,14 @@
 "Updates" = "업데이트";
 "Target for %@" = "%@의 번역 대상 언어";
 "Remove language" = "언어 제거";
-"More Settings" = "추가 설정";
 "Appearance" = "화면 모드";
 "Follow System" = "시스템 설정 따르기";
 "Light" = "라이트";
 "Dark" = "다크";
+"Target Language" = "번역 대상 언어";
+"Use Language Rules" = "언어 규칙 사용";
+"Dictation Language" = "받아쓰기 언어";
+"Keyboard Shortcut" = "키보드 단축키";
+"Microphone & Speech Recognition Allowed" = "마이크와 음성 인식 허용됨";
+"PP will move the app to the Trash and clear its settings." = "PP 앱을 휴지통으로 이동하고 설정을 지웁니다.";
+"Translation Settings" = "번역";

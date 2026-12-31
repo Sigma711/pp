@@ -3,7 +3,7 @@ mod key;
 mod lookup;
 mod sys;
 
-pub use ax::Target;
+pub use ax::{Capture, Target};
 
 use ax::Cf;
 use std::{

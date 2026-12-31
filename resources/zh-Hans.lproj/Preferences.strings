@@ -1,5 +1,5 @@
 "Translation Rules" = "翻译方向";
-"Any language" = "任意语言";
+"Other languages" = "其他语言";
 "Add source language" = "添加原文语言";
 "Specific languages take priority. Chinese includes Simplified and Traditional." = "优先使用单独设置的翻译方向。中文包括简体和繁体。";
 "Record Shortcut…" = "录制快捷键…";
@@ -10,8 +10,14 @@
 "Updates" = "软件更新";
 "Target for %@" = "%@的目标语言";
 "Remove language" = "移除该语言设置";
-"More Settings" = "更多设置";
 "Appearance" = "外观";
 "Follow System" = "跟随系统";
 "Light" = "浅色";
 "Dark" = "深色";
+"Target Language" = "目标语言";
+"Use Language Rules" = "按语言规则";
+"Dictation Language" = "听写语言";
+"Keyboard Shortcut" = "键盘快捷键";
+"Microphone & Speech Recognition Allowed" = "已允许麦克风和语音识别";
+"PP will move the app to the Trash and clear its settings." = "PP 会将应用移到废纸篓并清除设置。";
+"Translation Settings" = "翻译";

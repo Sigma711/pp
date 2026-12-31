@@ -17,8 +17,6 @@
 "PP will map the microphone key on this keyboard to F5 until you quit." = "PP 會將目前鍵盤的麥克風鍵對應至 F5，結束時還原。";
 "Enable" = "開啟";
 "Cancel" = "取消";
-"Translate to %@" = "翻譯成%@";
-"Dictation Language · %@" = "聽寫語言 · %@";
 "Dictate and Translate to %@" = "聽寫後翻譯成%@";
 "Dictate Without Translating" = "僅聽寫原文";
 "Quit PP" = "結束 PP";
@@ -26,8 +24,8 @@
 "Translation" = "譯文";
 "Dictionary" = "辭典";
 "Local translation failed. Try a shorter selection." = "本機翻譯失敗，請縮短選取的文字再試一次。";
-"Allow microphone and speech recognition from the PP menu." = "請在 PP 選單中允許使用麥克風與語音辨識。";
-"Click in an editable text field first." = "請先點一下可編輯的文字欄位。";
+"Allow microphone and speech recognition in PP Settings." = "請在 PP 的設定中允許使用麥克風與語音辨識。";
+"Dictation is unavailable here. Try an unprotected text field." = "此處無法聽寫，請在未受保護的輸入欄位中使用。";
 "Preparing to dictate…" = "正在準備聽寫⋯";
 "Listening · Press F5 to stop" = "正在聽寫 · 再按 F5 結束";
 "Translation failed. Copy the original from the PP menu." = "翻譯失敗，可在 PP 選單中複製原文。";
@@ -47,7 +45,6 @@
 "Cancel Download" = "取消下載";
 "Install %@ and Restart" = "安裝 %@ 並重新啟動";
 "Installing Update…" = "正在安裝更新⋯";
-"Release Notes…" = "版本說明⋯";
 "Discard Download" = "捨棄下載";
 "Verifying Download…" = "正在驗證下載檔案⋯";
 "Pin" = "釘選";
@@ -62,6 +59,5 @@
 "Expand Original" = "展開原文";
 "Collapse Original" = "收合原文";
 "Translating…" = "翻譯中…";
-"Automatic" = "自動";
 "Translate Dictation" = "翻譯後輸入";
 "Finishing dictation…" = "正在整理聽寫內容…";

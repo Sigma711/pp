@@ -7,6 +7,7 @@ const MAX_ASSET_BYTES: u64 = 4 * 1024 * 1024 * 1024;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Release {
     pub notes: String,
+    pub reuse_model: bool,
     pub version: String,
     pub url: String,
     pub size: u64,
@@ -32,7 +33,11 @@ struct Asset {
 
 /// Returns validated metadata of a newer stable ARM64 release, if one exists.
 #[allow(clippy::result_unit_err)]
-pub fn parse(bytes: &[u8], current: &str) -> Result<Option<Release>, ()> {
+pub fn parse(
+    bytes: &[u8],
+    current: &str,
+    model_digest: impl FnOnce() -> Option<String>,
+) -> Result<Option<Release>, ()> {
     let latest: Latest = serde_json::from_slice(bytes).map_err(|_| ())?;
     if latest.draft || latest.prerelease {
         return Err(());
@@ -44,14 +49,28 @@ pub fn parse(bytes: &[u8], current: &str) -> Result<Option<Release>, ()> {
         return Ok(None);
     }
 
-    let name = format!("PP-{version}-macOS-arm64.zip");
-    let url = format!("{DOWNLOAD_BASE}/{}/{name}", latest.tag_name);
-    let mut assets = latest.assets.into_iter().filter(|asset| asset.name == name);
-    let asset = assets.next().ok_or(())?;
-    if assets.next().is_some()
-        || asset.browser_download_url != url
-        || !(1..=MAX_ASSET_BYTES).contains(&asset.size)
+    let base = format!("PP-{version}-macOS-arm64");
+    let unique = |name: &str| {
+        let mut matches = latest.assets.iter().filter(|a| a.name == name);
+        let asset = matches.next();
+        if matches.next().is_some() {
+            return Err(());
+        }
+        Ok(asset)
+    };
+    let full = unique(&format!("{base}.zip"))?.ok_or(())?;
+    let prefix = format!("{base}-delta-");
+    let mut asset = full;
+    // Hash only when a newer release offers a model-free archive.
+    if latest.assets.iter().any(|a| a.name.starts_with(&prefix))
+        && let Some(hash) = model_digest()
+        && let Some(delta) = unique(&format!("{prefix}{hash}.zip"))?
+        && delta.size < full.size
     {
+        asset = delta;
+    }
+    let url = format!("{DOWNLOAD_BASE}/{}/{}", latest.tag_name, asset.name);
+    if asset.browser_download_url != url || !(1..=MAX_ASSET_BYTES).contains(&asset.size) {
         return Err(());
     }
     let sha256 = asset
@@ -63,6 +82,7 @@ pub fn parse(bytes: &[u8], current: &str) -> Result<Option<Release>, ()> {
         .to_ascii_lowercase();
 
     Ok(Some(Release {
+        reuse_model: asset.name.starts_with(&prefix),
         notes: latest.body.unwrap_or_default(),
         version: version.to_owned(),
         url,
@@ -126,7 +146,39 @@ mod tests {
     }
 
     fn read(document: &Value, current: &str) -> Result<Option<Release>, ()> {
-        parse(&serde_json::to_vec(document).unwrap(), current)
+        parse(&serde_json::to_vec(document).unwrap(), current, || None)
+    }
+
+    #[test]
+    fn selects_a_smaller_update_only_for_the_matching_model() {
+        let mut document = latest();
+        let name = format!("PP-1.10.2-macOS-arm64-delta-{SHA}.zip");
+        let url = format!("{DOWNLOAD_BASE}/v1.10.2/{name}");
+        document["assets"][1] = json!({
+            "name": name, "browser_download_url": url,
+            "size": 10_000_000, "digest": format!("sha256:{SHA}")
+        });
+        let select = |doc: &Value, model| {
+            parse(&serde_json::to_vec(doc).unwrap(), "1.0.0", || model)
+                .unwrap()
+                .unwrap()
+        };
+        let selected = select(&document, Some(SHA.to_string()));
+        assert!(selected.reuse_model);
+        assert_eq!(selected.url, url);
+        assert_eq!(selected.size, 10_000_000);
+        assert_eq!(select(&document, None).url, URL);
+        assert_eq!(select(&document, Some("a".repeat(64))).url, URL);
+        document["assets"][1]["size"] = json!(300_000_000);
+        assert!(!select(&document, Some(SHA.to_string())).reuse_model);
+        document["assets"][1]["size"] = json!(10_000_000);
+        document["assets"][1]["browser_download_url"] = json!("https://example.org/bad");
+        assert!(
+            parse(&serde_json::to_vec(&document).unwrap(), "1.0.0", || Some(
+                SHA.to_string()
+            ))
+            .is_err()
+        );
     }
 
     #[test]
@@ -134,6 +186,7 @@ mod tests {
         assert_eq!(
             read(&latest(), "1.9.20"),
             Ok(Some(Release {
+                reuse_model: false,
                 notes: String::new(),
                 version: "1.10.2".into(),
                 url: URL.into(),
@@ -197,9 +250,9 @@ mod tests {
             document.as_object_mut().unwrap().remove(flag);
             assert_eq!(read(&document, "1.0.0"), Err(()), "{flag}");
         }
-        assert_eq!(parse(b"not JSON", "1.0.0"), Err(()));
+        assert_eq!(parse(b"not JSON", "1.0.0", || None), Err(()));
         assert_eq!(
-            parse(br#"{ "tag_name": "v1.10.2", "tag_name": "v1.0.0", "draft": false, "prerelease": false, "assets": [] }"#, "2.0.0"),
+            parse(br#"{ "tag_name": "v1.10.2", "tag_name": "v1.0.0", "draft": false, "prerelease": false, "assets": [] }"#, "2.0.0", || None),
             Err(()),
         );
     }

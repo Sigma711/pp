@@ -21,3 +21,6 @@
 "No speech was recognized." = "Aucune parole n’a été reconnue.";
 "On-device dictation timed out. Try again." = "La dictée sur l’appareil a pris trop de temps. Réessayez.";
 "On-device dictation failed. Try again." = "La dictée sur l’appareil a échoué. Réessayez.";
+"Could not check for updates. Try again later." = "Impossible de rechercher des mises à jour. Réessayez plus tard.";
+"Download failed or could not be verified." = "Le téléchargement a échoué ou n’a pas pu être vérifié.";
+"Could not install the update. Quit PP and update manually." = "Impossible d’installer la mise à jour. Quittez PP et mettez-le à jour manuellement.";

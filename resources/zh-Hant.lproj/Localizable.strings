@@ -1,5 +1,5 @@
 "PP · Look Up & Dictate" = "PP · 查字詞與聽寫";
-"Open at Login" = "登入時開啟";
+"Open at Login" = "登入 Mac 時自動啟動";
 "Allow PP in Login Items" = "請在「登入項目」中允許 PP";
 "Open Login Items…" = "打開「登入項目」⋯";
 "Move to Trash and Clear Settings" = "移到垃圾桶並清除設定";
@@ -39,3 +39,14 @@
 "Translate Clipboard" = "翻譯剪貼簿文字";
 "Copy text before translating." = "請先複製要翻譯的文字。";
 "Use Previous Context in Long Texts" = "長文翻譯參考前文摘要";
+"Check for Updates…" = "檢查更新⋯";
+"Checking for Updates…" = "正在檢查更新⋯";
+"PP %@ Is Up to Date" = "PP %@ 已是最新版本";
+"Download PP %@" = "下載 PP %@";
+"Downloading · %@" = "正在下載 · %@";
+"Cancel Download" = "取消下載";
+"Install %@ and Restart" = "安裝 %@ 並重新啟動";
+"Installing Update…" = "正在安裝更新⋯";
+"Release Notes…" = "版本說明⋯";
+"Discard Download" = "捨棄下載";
+"Verifying Download…" = "正在驗證下載檔案⋯";

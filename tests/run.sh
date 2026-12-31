@@ -10,6 +10,7 @@ cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 plutil -lint Info.plist
+./scripts/release-notes.sh "v$(plutil -extract CFBundleShortVersionString raw Info.plist)" > "$scratch/notes.md"
 bash tests/ui/run.sh
 app="$scratch/LocaleTests.app/Contents"
 mkdir -p "$app/MacOS"

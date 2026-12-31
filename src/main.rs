@@ -6,6 +6,7 @@ mod menu;
 mod permissions;
 mod platform;
 mod translate;
+mod update;
 mod voice;
 
 use std::{env, fs, path::PathBuf, process::ExitCode};

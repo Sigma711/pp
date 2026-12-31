@@ -1,7 +1,7 @@
 use crate::{
     access, lifecycle,
     platform::{call, enabled, read, t},
-    voice,
+    update, voice,
 };
 use serde::Serialize;
 
@@ -123,6 +123,9 @@ fn preferences(items: &mut Vec<Item>) {
 pub fn check() -> bool {
     let mut items = vec![];
     preferences(&mut items);
+    for (text, action, active) in update::actions(true) {
+        items.push(Item::new(text, action).active(active));
+    }
     call("validateMenu", &serde_json::to_string(&items).unwrap(), "") == "1"
 }
 
@@ -163,14 +166,23 @@ pub fn render(message: Option<String>, busy: bool, unsent: bool, installed: bool
     if login == 2 {
         items.push(item("Open Login Items…", "settings"))
     }
+    items.push(Item::default());
+    for (title, action, active) in update::actions(!busy && !unsent) {
+        items.push(Item::new(title, action).active(active));
+    }
     items.push(
         Item::group(
             t("Uninstall PP"),
             vec![item("Move to Trash and Clear Settings", "remove")],
         )
-        .active(!busy),
+        .active(!busy && !update::downloading()),
     );
     items.push(item("Quit PP", "exit"));
+    if update::installing() {
+        for entry in &mut items {
+            entry.enabled = false;
+        }
+    }
     call("menu", &serde_json::to_string(&items).unwrap(), "");
 }
 

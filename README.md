@@ -1,58 +1,67 @@
-<img src="assets/PP.png" width="88" alt="Silver tabby PP">
+<img src="assets/PP.png" width="82" alt="PP, a silver tabby">
 
 # PP
 
-[![CI](https://github.com/Sigma711/pp/actions/workflows/ci.yml/badge.svg)](https://github.com/Sigma711/pp/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+**Translate a passage. Dictate into the app you already use.** PP lives in your Mac’s menu bar. Translation and dictation run on your device. No account or API key is required.
 
-PP is a Rust menu bar app for Apple silicon Macs. Invoke Look Up to translate a word or passage. Press F5 to dictate into the focused text field. PP inserts the transcript by default and can translate it before insertion. Choose **Interface Language** to switch between English, Simplified Chinese, Traditional Chinese, Spanish and French. The default follows macOS. This setting is independent of the speech locale and translation target.
+[**Download PP for Mac ↓**](https://github.com/Sigma711/pp/releases/download/v0.1.0/PP-0.1.0-macOS-arm64.dmg) · [What’s new](https://github.com/Sigma711/pp/releases/latest) · [Troubleshooting](#if-something-goes-wrong)
+
+Apple silicon • macOS 27 or later • About 1.4 GB, including the translation model
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/lookup-dark.png">
   <img src="docs/lookup.png" width="360" alt="PP showing a dictionary definition">
 </picture>
 
-## Install
+## Install in three steps
 
-Download the Apple silicon ZIP and SHA256SUMS from [Releases](https://github.com/Sigma711/pp/releases). Run `shasum -a 256 -c SHA256SUMS` in the download directory before extracting the archive. The build is ad hoc signed and has not been notarized by Apple. macOS may require explicit approval. You can also build directly from source.
+Check **Apple menu → About This Mac**. You need an Apple M-series chip and macOS 27 or later.
 
-The [GitHub Packages artifact](https://github.com/Sigma711/pp/pkgs/container/pp) carries the same ZIP and checksum as the release. With registry access and ORAS installed, run `oras pull ghcr.io/sigma711/pp:v0.1.0` in an empty directory and verify the checksum before extraction.
+1. **Download** the file ending in **.dmg** from [Releases](https://github.com/Sigma711/pp/releases/latest). You only need that one file.
+2. **Open the DMG** in Downloads. Drag **PP** onto the **Applications** folder in the same window. Eject the PP disk in Finder.
+3. **Open Applications → PP**. Look for a small cat at the top of your screen, near the clock. No main window opens.
 
-## Build and run
+The first release is ad hoc signed and has not been notarized by Apple. If macOS blocks it, see [Apple’s guide to opening apps](https://support.apple.com/en-us/102445). Only approve software you trust. You do not need to disable system protections.
 
-Use an Apple silicon Mac running macOS 27 or later. Install the macOS 27 SDK with Swift, current stable Rust with the aarch64-apple-darwin target, and Python 3.9 or later. Tests also require Clippy and rustfmt.
+## Try your first translation
 
-```sh
-git clone https://github.com/Sigma711/pp.git
-cd pp
-make build
-open dist/PP.app
-```
+Copy **Good morning**. Click the cat, choose **Translate to** and select a language. Click the cat again and choose **Translate Clipboard**. The translation appears near your pointer. Click the copy icon to copy it or **×** to dismiss it.
 
-The first build downloads a 1.35 GB quantized translation model and the arm64 runtime. The build verifies SHA-256 digests and produces an ad hoc signed app. Keep the app in a stable location before granting permissions or enabling launch at login.
+This works without enabling Accessibility or the microphone. The default target is Chinese. Choose **Interface Language** to change the menus independently. PP supports English, Simplified Chinese, Traditional Chinese, Spanish and French.
 
-## Use PP
+## Look up a word or dictate
 
-- **Look Up** — Click the cat and choose **Allow Accessibility Access…** to open **System Settings → Privacy & Security → Accessibility**. Turn on PP. If it is missing, use **+** to select PP.app. PP checks for approval for two minutes and reconnects automatically. If you approve later, click the cat to retry. Invoke macOS Look Up in a supported app. Selecting text alone does nothing.
-- **Dictation** — Choose **Allow Microphone & Speech Recognition…** to request access. If you previously denied a permission, choose the same command to open its privacy settings. Focus a text field and tap F5 to start and again to stop. The menu bar shows recording status. Cancel from the menu. Recording stops after 60 seconds.
-- **Translation** — Choose a target under **Translate to**. Enable **Dictate and Translate to** to translate dictation. The translation menu lists 102 language and script options. The default translation target is Chinese and the default dictation locale is zh-CN. Speech recognition depends on local macOS language support.
-- **Keyboard** — Some Macs route the microphone key to system dictation. The optional mapping changes Voice Command to F5 on connected keyboards until PP exits. PP records its own mapping for recovery after a crash. Avoid concurrent remapping tools.
-- **Login and removal** — Toggle **Open at Login** and approve it in System Settings if requested. Choose **Uninstall PP** and confirm to unregister the login item, restore owned mappings, move the running app to Trash and clear preferences. Other builds and the source checkout remain intact.
+| I want to… | What to do |
+| --- | --- |
+| Translate a word without copying | Choose **Allow Accessibility Access…**. In the settings page that opens, turn on **PP**. If missing, click **+** and choose PP from Applications. PP checks for approval for two minutes. After that, click the cat to reconnect. |
+| Look up a word | In a supported app, Control-click a word and choose **Look Up**, or use the trackpad gesture you use for Look Up. Selecting text on its own does nothing. |
+| Type by speaking | Enable Accessibility as above. Choose **Allow Microphone & Speech Recognition…** and approve both requests. Pick **Dictation Language** to match what you speak. Click a text field and tap **F5** to begin. Tap **F5** again to insert the transcript. |
+| Speak one language and type another | Select the output under **Translate to**, then choose **Dictate and Translate to**. To switch back, choose **Dictate Without Translating**. |
+| Translate a long document | Copy the passage and choose **Translate Clipboard**. PP translates it in sections. Leave **Use Previous Context in Long Texts** on for continuity. Turn it off for unrelated passages. Closing the card cancels remaining work. |
 
-## Privacy and limitations
+## If something goes wrong
 
-PP starts a local llama.cpp process for each chunk that needs translation. The process exits after generating that chunk. The menu bar app does not keep the model loaded while idle. It passes input through a pipe and keeps no query history. Dictation requires on-device recognition. If writing fails, the last uninserted result stays in memory for manual copy or discard. PP writes to the clipboard only on explicit copy. Errors appear for three seconds without taking focus.
+- **No window appeared.** Look for the cat in the menu bar. Click it to see the commands.
+- **F5 starts Apple Dictation.** In PP, choose **Remap Microphone Key to F5…** and confirm. PP restores its mapping when you quit. Avoid other remapping tools while this is enabled.
+- **The microphone is blocked.** Choose the permission command again to open the relevant privacy settings. Check that on-device recognition is available for your language. The default is Mandarin Chinese (China).
+- **My words were not inserted.** Click the cat and choose **Copy Uninserted Text**. PP avoids typing into a different field if you move focus. A recording ends automatically after 60 seconds.
 
-<img src="docs/report.png" width="320" alt="An insertion error with a recovery hint">
+<img src="docs/report.png" width="320" alt="A short error message with a recovery hint">
 
-PP observes the native Look Up popover through Accessibility. macOS can display it briefly and may already have contacted Apple before PP takes over. If a host does not expose the expected controls, PP leaves the native interface alone. This is not a system-wide network block.
+## Updates, startup and removal
 
-For long documents, copy the text and choose **Translate Clipboard**. PP only reads the clipboard when you choose this command. It splits masked text into chunks of up to 1,200 UTF-8 bytes, preferring paragraph and sentence boundaries. By default the next chunk receives an extract of up to 48 characters from the first eligible translated sentence and up to 64 from the latest one. Disable **Use Previous Context in Long Texts** for independent chunks. Closing the card cancels remaining work. Each chunk has a 640-token output budget. Incomplete output and damaged placeholders are rejected. Sentences containing protected placeholders are skipped when extracting context. Check translations before using them for consequential tasks.
+- **Update** · Click **Check for Updates…**. Open the cat menu again to read the release notes, download or cancel. When ready, choose **Install … and Restart**. Finish dictation and recover any uninserted text first. If the app cannot replace itself, quit PP and repeat the DMG installation.
+- **Start with your Mac** · Turn on **Open at Login**. Approve PP in Login Items if prompted. This refers to signing in to your Mac. There is no PP account.
+- **Uninstall** · Choose **Uninstall PP → Move to Trash and Clear Settings**. This removes the running copy and its model, clears preferences, disables launch at login and restores PP’s keyboard mapping. Other copies remain on disk.
 
-## Development
+## What stays on your Mac
 
-Cargo builds the executable from [src/main.rs](src/main.rs). Rust handles menu commands, Accessibility events, dictation state, translation, login and removal. The [Swift bridge](macos) renders native AppKit and SwiftUI views and exposes system services. The bundled llama.cpp worker runs inference on demand.
+PP reads the clipboard only when you choose the clipboard command. It keeps no translation history. The last uninserted result stays in memory until copied, discarded, replaced or the app exits. The model exits after each section. macOS Look Up may briefly appear and may contact Apple before PP receives a result. Choose **Translate Clipboard** to avoid the system Look Up step.
 
-Run `make test` for isolated tests without the model, or `make verify` to build and run the bundled translation checks too. See [Contributing](CONTRIBUTING.md), [architecture and manual checks](docs/testing.md) and [security reporting](SECURITY.md).
+Only user-requested update checks, downloads and release notes use GitHub. They do not include your translations, voice recordings or clipboard text.
 
-PP is licensed under the [MIT License](LICENSE). See [third-party notices](THIRD_PARTY.md) for the model, runtime and library terms.
+## For developers
+
+[Build and test](docs/testing.md) · [Contribute](CONTRIBUTING.md) · [Report a security issue](SECURITY.md) · [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY.md)
+
+[![CI](https://github.com/Sigma711/pp/actions/workflows/ci.yml/badge.svg)](https://github.com/Sigma711/pp/actions/workflows/ci.yml)

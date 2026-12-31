@@ -21,3 +21,6 @@
 "No speech was recognized." = "No speech was recognized.";
 "On-device dictation timed out. Try again." = "On-device dictation timed out. Try again.";
 "On-device dictation failed. Try again." = "On-device dictation failed. Try again.";
+"Could not check for updates. Try again later." = "Could not check for updates. Try again later.";
+"Download failed or could not be verified." = "Download failed or could not be verified.";
+"Could not install the update. Quit PP and update manually." = "Could not install the update. Quit PP and update manually.";

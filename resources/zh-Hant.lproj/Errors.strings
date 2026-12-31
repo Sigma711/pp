@@ -21,3 +21,6 @@
 "No speech was recognized." = "未辨識到語音。";
 "On-device dictation timed out. Try again." = "等待裝置端聽寫結果逾時，請再試一次。";
 "On-device dictation failed. Try again." = "裝置端聽寫失敗，請再試一次。";
+"Could not check for updates. Try again later." = "無法檢查更新，請稍後再試。";
+"Download failed or could not be verified." = "下載失敗，或無法驗證下載檔案。";
+"Could not install the update. Quit PP and update manually." = "無法安裝更新，請結束 PP 後手動更新。";

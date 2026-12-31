@@ -39,3 +39,14 @@
 "Translate Clipboard" = "Traducir el portapapeles";
 "Copy text before translating." = "Copia el texto antes de traducir.";
 "Use Previous Context in Long Texts" = "Usar el contexto previo en textos largos";
+"Check for Updates…" = "Buscar actualizaciones…";
+"Checking for Updates…" = "Buscando actualizaciones…";
+"PP %@ Is Up to Date" = "PP %@ está actualizado";
+"Download PP %@" = "Descargar PP %@";
+"Downloading · %@" = "Descargando · %@";
+"Cancel Download" = "Cancelar descarga";
+"Install %@ and Restart" = "Instalar %@ y reiniciar";
+"Installing Update…" = "Instalando la actualización…";
+"Release Notes…" = "Notas de la versión…";
+"Discard Download" = "Descartar descarga";
+"Verifying Download…" = "Verificando la descarga…";

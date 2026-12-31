@@ -2,19 +2,30 @@
 
 ## 0.1.0
 
-PP is a Rust menu bar app for Apple silicon Macs running macOS 27 or later. Cargo builds the executable. Swift provides native views and macOS service adapters.
+**First public release** · Apple silicon · macOS 27 or later · No account required
 
-- Translate from supported Look Up popovers or explicitly translate the clipboard.
-- Process long documents locally with optional within-document context.
-- Dictate with F5, insert the transcript by default or choose a translation target.
-- Choose English, Simplified Chinese, Traditional Chinese, Spanish or French independently of dictation and translation.
-- Open Accessibility settings from the menu and reconnect automatically after approval within two minutes.
-- Manage launch at login, optional microphone-key mapping and removal from the menu bar.
+[**Download PP for Mac ↓**](https://github.com/Sigma711/pp/releases/download/v0.1.0/PP-0.1.0-macOS-arm64.dmg) · [Installation guide](https://github.com/Sigma711/pp#install-in-three-steps)
 
-### Distribution
+Open the DMG, drag **PP** into **Applications** and open PP there. Look for the cat in the menu bar. The app includes its translation model. This build is ad hoc signed and has not been notarized by Apple.
 
-The ZIP includes PP.app, the Hy-MT3-1.8B Q4_K_M model, llama.cpp and license notices. Verify the download against SHA256SUMS. The app is ad hoc signed and not notarized. Use `oras pull ghcr.io/sigma711/pp:v0.1.0` to retrieve the ZIP and checksum from GitHub Packages with registry access.
+### ✨ New features
 
-### Known limitations
+- **Translate on demand.** Use Look Up or translate a copied passage into one of 102 language and script options.
+- **Dictate with F5.** Press once to start and again to insert the transcript. You can translate it before insertion.
+- **Choose your interface.** English, Simplified Chinese, Traditional Chinese, Spanish and French are available.
+- **Update from the cat menu.** Check for a new version, review its notes and choose when to download and restart.
 
-Look Up depends on host accessibility support. Native lookup may contact Apple before PP receives a result. Speech availability varies by device and locale. System approval may be required for Accessibility, microphone, speech recognition, keyboard mapping and launch at login.
+### 🛠 Improvements
+
+- **Longer passages.** Each section can use a short extract of earlier translations. Turn this off for independent sections.
+- **Easier setup.** Jump to Accessibility settings from the menu. PP reconnects when you approve within two minutes.
+- **Lower idle memory.** The translation worker exits after each section.
+
+### 🩹 Bug fixes
+
+These fixes address issues found during development before the first public release.
+
+- Closing a result cancels pending work so an older translation cannot reopen the card.
+- A changed text selection blocks insertion. Recover the uninserted text from the menu.
+- Keyboard mapping locks are released even when a concurrent process temporarily holds a duplicate descriptor.
+- Rebuilding over an older app no longer leaves stale files that invalidate the signature.

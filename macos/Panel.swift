@@ -68,9 +68,11 @@ struct Card: View {
 struct Report: View {
     let text: String
     var width: CGFloat = 320
+    var information = false
     var body: some View {
         HStack(spacing: 9) {
-            Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange)
+            Image(systemName: information ? "arrow.down.circle.fill" : "exclamationmark.circle.fill")
+                .foregroundStyle(information ? Color.accentColor : Color.orange)
             Text(verbatim: text).font(.system(size: 13, weight: .medium)).lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true).lineSpacing(2)
         }.padding(.horizontal, 15).padding(.vertical, 11).frame(
@@ -127,10 +129,11 @@ struct Report: View {
         orderFrontRegardless()
     }
 
-    func report(_ text: String, near button: NSStatusBarButton?) {
+    func report(_ text: String, near button: NSStatusBarButton?, information: Bool = false) {
         guard let screen = button?.window?.screen ?? NSScreen.main else { return }
         let area = screen.visibleFrame.insetBy(dx: 16, dy: 14)
-        let host = NSHostingView(rootView: Report(text: text, width: min(320, area.width)))
+        let host = NSHostingView(
+            rootView: Report(text: text, width: min(320, area.width), information: information))
         let size = host.fittingSize
         let center = button?.window?.frame.midX ?? area.maxX
         let x = min(max(center - size.width / 2, area.minX), area.maxX - size.width)

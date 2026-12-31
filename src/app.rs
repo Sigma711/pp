@@ -3,7 +3,7 @@ use crate::{
     access::{self, Target},
     engine, lifecycle, menu,
     platform::{call, enabled, on_main, t},
-    translate, voice,
+    translate, update, voice,
 };
 use std::cell::RefCell;
 
@@ -14,6 +14,7 @@ struct Dictation {
 }
 #[derive(Default)]
 struct State {
+    quit_after_download: bool,
     request: u64,
     dictation: Option<Dictation>,
     message: Option<String>,
@@ -24,7 +25,20 @@ thread_local! {static STATE:RefCell<State>=RefCell::default();}
 fn busy() -> bool {
     STATE.with_borrow(|s| s.dictation.is_some())
 }
+pub fn prepare_install() {
+    close();
+    access::uninstall();
+}
+pub fn download_finished() {
+    if STATE.with_borrow(|s| s.quit_after_download) {
+        call("exit", "", "");
+    }
+}
+
 pub(crate) fn connect() -> bool {
+    if update::installing() {
+        return false;
+    }
     let installed = access::install(toggle, search);
     if busy() {
         access::set_lookup_enabled(false)
@@ -52,7 +66,12 @@ fn restore() {
 }
 
 pub fn handle(command: &str) {
+    if update::installing() && !matches!(command, "menu" | "quit") {
+        return;
+    }
     match command {
+        "update.install" if busy() || STATE.with_borrow(|s| s.unsent.is_some()) => {}
+        command if command.starts_with("update.") => update::handle(command),
         "launch" => {
             restore();
             connect();
@@ -115,7 +134,7 @@ pub fn handle(command: &str) {
             }
         }
         "settings" => lifecycle::open_login_settings(),
-        "remove" if !busy() => {
+        "remove" if !busy() && !update::downloading() => {
             close();
             access::uninstall();
             match lifecycle::uninstall() {
@@ -128,10 +147,15 @@ pub fn handle(command: &str) {
                 }
             }
         }
+        "exit" if update::downloading() => {
+            STATE.with_borrow_mut(|s| s.quit_after_download = true);
+            update::cancel();
+        }
         "exit" => {
             call("exit", "", "");
         }
         "quit" => {
+            update::shutdown();
             close();
             access::uninstall();
             restore();

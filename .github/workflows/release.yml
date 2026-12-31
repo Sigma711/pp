@@ -28,6 +28,7 @@ jobs:
         run: |
           test "$TAG" = "v$(plutil -extract CFBundleShortVersionString raw Info.plist)"
           test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$GITHUB_SHA"
+          ./scripts/release-notes.sh "$TAG" > "$RUNNER_TEMP/notes.md"
       - name: Test and package
         run: |
           rustup update stable --no-self-update
@@ -46,6 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           archive="PP-${TAG#v}-macOS-arm64.zip"
+          image="${archive%.zip}.dmg"
           repository=$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
           ref="ghcr.io/$repository:$TAG"
           echo "$GH_TOKEN" | oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
@@ -55,8 +57,10 @@ jobs:
             --annotation "org.opencontainers.image.revision=$GITHUB_SHA" \
             --annotation "org.opencontainers.image.version=$TAG" \
             --annotation "org.opencontainers.image.title=PP for macOS arm64" \
-            "$archive:application/zip" SHA256SUMS:text/plain
+            "$archive:application/zip" "$image:application/x-apple-diskimage" SHA256SUMS:text/plain
           oras manifest fetch "$ref" > manifest.json
-          grep -q "$(shasum -a 256 "$archive" | cut -d' ' -f1)" manifest.json
+          for file in "$archive" "$image" SHA256SUMS; do
+            grep -q "$(shasum -a 256 "$file" | cut -d' ' -f1)" manifest.json
+          done
           gh release create "$TAG" --verify-tag --title "PP $TAG" \
-            --notes-file ../../CHANGELOG.md "$archive" SHA256SUMS
+            --notes-file "$RUNNER_TEMP/notes.md" "$image" "$archive" SHA256SUMS

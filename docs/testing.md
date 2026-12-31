@@ -4,6 +4,23 @@ The Rust menu bar controller coordinates macOS Accessibility, Speech and Service
 
 Cargo links native views and service adapters into the Rust executable. Swift sends command identifiers to Rust and reads menu and card data as JSON. The caller releases each owned C string from the UI bridge with `free`. A generation counter cancels stale requests. The worker serializes model processes, masks protected spans and checks the completion marker before restoring text.
 
+## Build and run
+
+Use an Apple silicon Mac running macOS 27 or later. Install the macOS 27 SDK with Swift, current stable Rust with the aarch64-apple-darwin target, and Python 3.9 or later. Tests also require Clippy and rustfmt.
+
+```sh
+git clone https://github.com/Sigma711/pp.git
+cd pp
+make build
+open dist/PP.app
+```
+
+The first build downloads a 1.35 GB quantized translation model and the arm64 runtime. The build verifies SHA-256 digests and produces an ad hoc signed app. Keep the app in a stable location before granting permissions or enabling launch at login.
+
+## Translation limits
+
+PP masks detected URLs, email addresses and code spans. It splits the result at natural boundaries within 1,200 UTF-8 bytes per section. Context includes up to 48 characters from the first eligible translated sentence and up to 64 from the latest one. Sentences containing protected placeholders are skipped. Each section has a 640-token generation budget. Incomplete output and damaged placeholders fail the request.
+
 ## Automated checks
 
 - `make test` runs Rust formatting, Clippy, worker and dictation tests, Swift type checking, F5 routing, lifecycle fixtures, locale resources and offscreen AppKit layout tests. It does not require a model or change login items.
@@ -12,7 +29,11 @@ Cargo links native views and service adapters into the Rust executable. Swift se
 
 ## Distribution
 
-Run `./package.sh` after `make verify`. It verifies the signature, archives the app and checks both the ZIP and its SHA-256 digest in `dist/release/`. The [release workflow](../.github/workflows/release.yml) runs manually on main. It checks that the annotated version tag points to the checked-out commit, runs verification and packages once. It pushes the files to GHCR, compares the registry manifest with the archive digest and attaches the same files to GitHub Releases.
+Run `./package.sh` after `make verify`. It verifies the signature, mounts the DMG read-only, tests a ZIP upgrade in a temporary directory and checks both SHA-256 digests in `dist/release/`. The installer preserves quarantine and keeps the previous app in `.pp-update-<pid>-<sequence>/payload/PP.app` under its original parent. To recover manually, quit PP and restore that copy from Finder. Use Command-Shift-Period to show hidden directories.
+
+With registry access, run `oras pull ghcr.io/sigma711/pp:v0.1.0` to retrieve both installers and SHA256SUMS from GitHub Packages. Run `shasum -a 256 -c SHA256SUMS` in the download directory containing both files.
+
+For each release, add a version heading to [the changelog](../CHANGELOG.md) and list only that version’s New features, Improvements and Bug fixes. Use an explicit empty entry when a category has no changes. Run `./scripts/release-notes.sh v0.1.0` with the intended tag to preview the exact notes. Update the direct download link in README.md. The [release workflow](../.github/workflows/release.yml) runs manually on main. It checks that the annotated version tag points to the checked-out commit, runs verification and packages once. It pushes the files to GHCR, compares the registry manifest with the archive digest and attaches the same files to GitHub Releases.
 
 ## Before a release
 

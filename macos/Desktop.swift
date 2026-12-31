@@ -103,6 +103,7 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 item.toolTip = entry.title
                 item.title = String(entry.title.prefix(41)) + "…"
             }
+            item.representedObject = entry.action
             item.isEnabled = entry.enabled
             switch entry.state {
             case -1: item.state = .mixed
@@ -113,11 +114,20 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    func updateProgress(_ text: String) {
+        menu.items.first { ($0.representedObject as? String) == "update.progress" }?.title = text
+        status.button?.toolTip = text
+    }
+
     func updateStatus(tooltip: String, symbol: String) {
         let label = tooltip.isEmpty ? T("PP · Look Up & Dictate") : tooltip
         let image = symbol.isEmpty ? nil : NSImage(systemSymbolName: symbol, accessibilityDescription: label)
         status.button?.image = image ?? .pipi()
         status.button?.toolTip = label
+    }
+
+    func notice(_ text: String) {
+        toast.report(text, near: status.button, information: true)
     }
 
     func report(_ text: String) {
@@ -191,11 +201,17 @@ public func call(
         let definition = DCSCopyTextDefinition(nil, key as CFString, CFRange(location: 0, length: length))
         return duplicate(definition?.takeRetainedValue() as String?)
     case "status": desktop?.updateStatus(tooltip: key, symbol: value)
+    case "notice": desktop?.notice(key)
     case "toast": desktop?.report(key)
     case "show": desktop?.show(key)
     case "hide": desktop?.hide()
     case "validateMenu": return duplicate(Desktop.validateMenu(key) ? "1" : "0")
     case "menu": desktop?.updateMenu(key)
+    case "progress": desktop?.updateProgress(key)
+    case "notes":
+        if let url = URL(string: "https://github.com/Sigma711/pp/releases/tag/v" + key) {
+            NSWorkspace.shared.open(url)
+        }
     case "privacy":
         guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?" + key)
         else { return nil }

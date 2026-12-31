@@ -30,7 +30,7 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private let handler: @convention(c) (UnsafePointer<CChar>) -> Void
-    private let status = NSStatusBar.system.statusItem(withLength: 32)
+    private let status = NSStatusBar.system.statusItem(withLength: 28)
     private let menu = NSMenu()
     private var recording = false
     private var translating = false

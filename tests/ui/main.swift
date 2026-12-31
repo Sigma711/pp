@@ -199,7 +199,7 @@ private struct PanelTests {
             [false, true].map { NSImage.pipi(translated: translated, recording: $0) }
         }
         check(
-            icons.allSatisfy { $0.isTemplate && $0.size == NSSize(width: 28, height: 18) },
+            icons.allSatisfy { $0.isTemplate && $0.size == NSSize(width: 24, height: 18) },
             "status icons must not shift the menu")
         check(Set(icons.compactMap { $0.tiffRepresentation }).count == 4, "four distinct dictation states")
         checkUpdates()

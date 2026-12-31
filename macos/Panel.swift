@@ -400,8 +400,12 @@ struct CardContent: Decodable {
 
 extension NSImage {
     @MainActor static func pipi(translated: Bool, recording: Bool) -> NSImage {
-        let image = NSImage(size: NSSize(width: 28, height: 18), flipped: true) { _ in
+        let image = NSImage(size: NSSize(width: 24, height: 18), flipped: true) { _ in
             NSColor.black.set()
+            let frame = NSGraphicsContext.current!.cgContext
+            frame.translateBy(x: 12, y: 0)
+            frame.scaleBy(x: 0.914, y: 1)
+            frame.translateBy(x: -14, y: 0)
             func stroke(_ width: CGFloat, _ line: (NSBezierPath) -> Void) {
                 let p = NSBezierPath()
                 p.lineCapStyle = .round
@@ -452,12 +456,21 @@ extension NSImage {
                     cg.restoreGState()
                 }
                 if translated || recording {
-                    let length: CGFloat = translated ? 13.25 : 10.95
-                    stroke(1.05) { p in
-                        p.move(to: point(5.65, 12.35))
-                        p.line(to: point(length, 11.45))
-                        p.move(to: point(5.4, 13.35))
-                        p.line(to: point(length - 0.45, 15.1))
+                    let reach: CGFloat = translated ? 11.95 : 10.48
+                    stroke(0.84) { p in
+                        p.move(to: point(5.85, 11.65))
+                        p.curve(
+                            to: point(reach - 0.2, 10.15), controlPoint1: point(7.55, 10.85),
+                            controlPoint2: point(reach - 1.65, 10.25))
+                        p.move(to: point(5.6, 12.83))
+                        p.curve(
+                            to: point(reach, 12.93), controlPoint1: point(7.2, 12.55),
+                            controlPoint2: point(reach - 1.5, 12.6))
+                        p.move(to: point(5.25, 14))
+                        p.curve(
+                            to: point(reach - 0.95, translated ? 15.95 : 15.35),
+                            controlPoint1: point(7, 14.1),
+                            controlPoint2: point(reach - 2.05, translated ? 15.05 : 14.65))
                     }
                 }
                 if recording {

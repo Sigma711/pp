@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleExecutable</key>
+	<string>PP</string>
+	<key>CFBundleIconFile</key>
+	<string>PP.icns</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.lilt.mac</string>
+	<key>CFBundleName</key>
+	<string>PP</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.2.0</string>
+	<key>CFBundleVersion</key>
+	<string>2</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>27.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>仅在你启动听写时采集声音，停止后释放麦克风。</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>使用设备上的语言模型将本次语音转换成文字。</string>
+</dict>
+</plist>

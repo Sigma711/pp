@@ -1,13 +1,13 @@
 # Architecture and verification
 
-The menu bar controller coordinates macOS Accessibility, Speech and Service Management on the main actor. Dictation captures the focused target before recording and checks it again before writing. The settings domain and mapping journal retain their pre-rename identifiers to preserve recovery across upgrades.
+The Rust menu bar controller coordinates macOS Accessibility, Speech and Service Management on the main thread. Dictation captures the focused target before recording and checks it again before writing. The settings domain and mapping journal retain their pre-rename identifiers to preserve recovery across upgrades.
 
-Swift passes UTF-8 input through PPCore.h to the Rust static library. A generation counter cancels stale requests. The worker serializes model processes, masks protected spans and checks the completion marker before restoring text. Each non-null result must be released once with pp_free.
+Cargo links native views and service adapters into the Rust executable. Swift sends command identifiers to Rust and reads menu and card data as JSON. The caller releases each owned C string from the UI bridge with `free`. A generation counter cancels stale requests. The worker serializes model processes, masks protected spans and checks the completion marker before restoring text.
 
 ## Automated checks
 
-- `make test` runs Rust formatting, Clippy, process and FFI tests, Swift type checking, F5 routing, lifecycle fixtures locale resources and offscreen AppKit layout tests. It does not require a model or change login items.
-- `make verify` adds a signed bundle build and three translation samples. The self-test does not start the event tap or microphone.
+- `make test` runs Rust formatting, Clippy, worker and dictation tests, Swift type checking, F5 routing, lifecycle fixtures, locale resources and offscreen AppKit layout tests. It does not require a model or change login items.
+- `make verify` adds a signed bundle build and three short translation samples plus a five-section document with context enabled and disabled. The self-test does not start the event tap or microphone.
 - `make format` applies rustfmt and swift-format.
 
 ## Before a release

@@ -1,6 +1,5 @@
 use regex_lite::Regex;
 use std::{
-    ffi::{CStr, CString, c_char},
     io::{Read, Write},
     path::Path,
     process::{Command, Stdio},
@@ -30,8 +29,8 @@ static PROTECTED_TEXT: LazyLock<Regex> = LazyLock::new(|| {
 static REQUEST: AtomicU64 = AtomicU64::new(0);
 static WORKER: Mutex<()> = Mutex::new(());
 
-#[unsafe(no_mangle)]
-pub extern "C" fn pp_next() -> u64 {
+/// Issues a request ID and cancels any earlier translation.
+pub fn next() -> u64 {
     REQUEST.fetch_add(1, Ordering::SeqCst).wrapping_add(1)
 }
 
@@ -51,10 +50,16 @@ fn mask(input: &str) -> (String, Vec<(&str, String)>) {
     (masked, items)
 }
 
-fn run(id: u64, root: &Path, text: &str, lang: &str, context: bool) -> Option<String> {
+/// Translates a request using the engine installed under `root`.
+pub fn run(id: u64, root: &Path, text: &str, lang: &str, context: bool) -> Option<String> {
     let _lock = WORKER.lock().ok()?;
     let stale = || REQUEST.load(Ordering::SeqCst) != id;
-    if stale() || text.contains(TOKEN_PREFIX) || text.contains("<|") {
+    if stale()
+        || text.contains(TOKEN_PREFIX)
+        || text.contains("<|")
+        || text.contains('\0')
+        || lang.contains('\0')
+    {
         return None;
     }
     let (input, items) = mask(text);
@@ -87,7 +92,7 @@ fn run(id: u64, root: &Path, text: &str, lang: &str, context: bool) -> Option<St
             let prompt = prompt_for(source, lang, &history);
             let raw = run_engine(root, &prompt, stale)?;
             let translated = raw.trim().strip_suffix(END_OF_TEXT)?.trim();
-            if translated.is_empty() {
+            if translated.is_empty() || translated.contains('\0') {
                 return None;
             }
             if context && index + 1 < chunks.len() {
@@ -228,44 +233,6 @@ fn run_engine(root: &Path, prompt: &str, stale: impl Fn() -> bool) -> Option<Str
     };
     let raw = reader.join().ok()??;
     (success && !stale()).then_some(raw)
-}
-
-/// Returns a new translation or null if the request cannot complete.
-///
-/// # Safety
-/// Each non-null pointer must refer to a readable NUL-terminated string.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn pp_translate(
-    id: u64,
-    dir: *const c_char,
-    text: *const c_char,
-    lang: *const c_char,
-    context: bool,
-) -> *mut c_char {
-    if dir.is_null() || text.is_null() || lang.is_null() {
-        return std::ptr::null_mut();
-    }
-
-    let call = || {
-        let [dir, text, lang] =
-            [dir, text, lang].map(|ptr| unsafe { CStr::from_ptr(ptr) }.to_str().ok());
-        CString::new(run(id, Path::new(dir?), text?, lang?, context)?)
-            .ok()
-            .map(CString::into_raw)
-    };
-    std::panic::catch_unwind(call)
-        .ok()
-        .flatten()
-        .unwrap_or(std::ptr::null_mut())
-}
-
-/// # Safety
-/// Release a non-null result of pp_translate exactly once.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn pp_free(ptr: *mut c_char) {
-    if !ptr.is_null() {
-        drop(unsafe { CString::from_raw(ptr) });
-    }
 }
 
 #[cfg(all(test, unix))]

@@ -1,9 +1,8 @@
-use super::{pp_free, pp_next, pp_translate};
+use super::{next, run};
 use std::{
-    ffi::{CStr, CString, OsStr},
     fs,
-    os::unix::{ffi::OsStrExt, fs::PermissionsExt},
-    path::{Path, PathBuf},
+    os::unix::fs::PermissionsExt,
+    path::PathBuf,
     sync::{
         Mutex, MutexGuard,
         atomic::{AtomicU64, Ordering},
@@ -44,7 +43,7 @@ impl Engine {
     }
 
     fn translate(&self, id: u64, input: &str) -> Option<String> {
-        translate(&self.0, id, input)
+        run(id, &self.0, input, "English", true)
     }
 }
 
@@ -54,38 +53,13 @@ impl Drop for Engine {
     }
 }
 
-fn translate(directory: &Path, id: u64, input: &str) -> Option<String> {
-    let directory = CString::new(OsStr::new(directory).as_bytes()).unwrap();
-    let input = CString::new(input).unwrap();
-    let result = unsafe {
-        pp_translate(
-            id,
-            directory.as_ptr(),
-            input.as_ptr(),
-            c"English".as_ptr(),
-            true,
-        )
-    };
-    if result.is_null() {
-        return None;
-    }
-    let translated = unsafe { CStr::from_ptr(result) }
-        .to_str()
-        .map(str::to_owned);
-    unsafe { pp_free(result) };
-    Some(translated.unwrap())
-}
-
 #[test]
 fn rejects_an_unexpected_protection_token() {
     let _serial = serial_requests();
     let engine = Engine::new(Some(
         "cat >/dev/null; printf '%s\\n' 'Open __PP_0__ and __PP_1__[end of text]'",
     ));
-    assert_eq!(
-        engine.translate(pp_next(), "Open https://example.org"),
-        None
-    );
+    assert_eq!(engine.translate(next(), "Open https://example.org"), None);
 }
 
 #[test]
@@ -101,7 +75,7 @@ printf '%s\n' 'See __PP_0__, __PP_1__ and __PP_2__.[end of text]'"#,
     ));
     assert_eq!(
         engine
-            .translate(pp_next(), "See https://example.org, a@b.com and `key`!")
+            .translate(next(), "See https://example.org, a@b.com and `key`!")
             .as_deref(),
         Some("See https://example.org, a@b.com and `key`."),
     );
@@ -113,7 +87,7 @@ fn returns_a_standalone_protected_span_without_an_engine() {
     let engine = Engine::new(None);
     let fenced_code = "```sh\nprintf 'hello'\n```";
     assert_eq!(
-        engine.translate(pp_next(), fenced_code).as_deref(),
+        engine.translate(next(), fenced_code).as_deref(),
         Some(fenced_code)
     );
 }
@@ -126,10 +100,7 @@ fn rejects_missing_or_duplicated_protection_tokens() {
         "cat >/dev/null; printf '%s\\n' 'Open __PP_0__ or __PP_0__[end of text]'",
     ] {
         let engine = Engine::new(Some(script));
-        assert_eq!(
-            engine.translate(pp_next(), "Open https://example.org"),
-            None
-        );
+        assert_eq!(engine.translate(next(), "Open https://example.org"), None);
     }
 }
 
@@ -146,15 +117,12 @@ esac"#,
     let paragraph = "A".repeat(1100);
     let input = [paragraph.as_str(); 5].join("\n\n");
     assert_eq!(
-        engine.translate(pp_next(), &input).unwrap(),
+        engine.translate(next(), &input).unwrap(),
         "Topic.\n\nNext.\n\nNext.\n\nNext.\n\nNext."
     );
-    let plain = super::run(pp_next(), &engine.0, &input, "English", false).unwrap();
+    let plain = run(next(), &engine.0, &input, "English", false).unwrap();
     assert_eq!(plain, ["Topic."; 5].join("\n\n"));
-    assert_eq!(
-        engine.translate(pp_next(), "Independent").unwrap(),
-        "Topic."
-    );
+    assert_eq!(engine.translate(next(), "Independent").unwrap(), "Topic.");
 }
 
 #[test]
@@ -164,7 +132,7 @@ fn failed_middle_chunk_discards_the_whole_document() {
         r#"case "$(cat)" in *BAD*) exit 1 ;; *) echo 'OK[end of text]' ;; esac"#,
     ));
     let text = format!("{}\n\nBAD\n\n{}", "A".repeat(1150), "Z".repeat(1150));
-    assert!(engine.translate(pp_next(), &text).is_none());
+    assert!(engine.translate(next(), &text).is_none());
 }
 
 #[test]
@@ -174,7 +142,7 @@ fn rejects_reserved_input_markers() {
         "cat >/dev/null; printf '%s\\n' 'Translated[end of text]'",
     ));
     for input in ["Translate __PP_0__", "Translate <|im_start|>"] {
-        assert_eq!(engine.translate(pp_next(), input), None);
+        assert_eq!(engine.translate(next(), input), None);
     }
 }
 
@@ -184,7 +152,7 @@ fn rejects_a_truncated_translation() {
     let engine = Engine::new(Some(
         "cat >/dev/null; printf '%s\\n' 'This output ended mid'",
     ));
-    assert_eq!(engine.translate(pp_next(), "Sample text"), None);
+    assert_eq!(engine.translate(next(), "Sample text"), None);
 }
 
 #[test]
@@ -193,22 +161,22 @@ fn rejects_output_from_a_failed_engine() {
     let engine = Engine::new(Some(
         "cat >/dev/null; printf '%s\\n' 'Looks complete[end of text]'; exit 1",
     ));
-    assert_eq!(engine.translate(pp_next(), "Sample text"), None);
+    assert_eq!(engine.translate(next(), "Sample text"), None);
 }
 
 #[test]
 fn returns_no_translation_when_the_engine_cannot_start() {
     let _serial = serial_requests();
     let engine = Engine::new(None);
-    assert_eq!(engine.translate(pp_next(), "Sample text"), None);
+    assert_eq!(engine.translate(next(), "Sample text"), None);
 }
 
 #[test]
 fn superseded_requests_cannot_return_a_standalone_protected_span() {
     let _serial = serial_requests();
     let engine = Engine::new(None);
-    let superseded = pp_next();
-    let current = pp_next();
+    let superseded = next();
+    let current = next();
     let input = "https://example.org";
     assert_eq!(engine.translate(superseded, input), None);
     assert_eq!(engine.translate(current, input).as_deref(), Some(input));
@@ -223,7 +191,7 @@ fn a_new_request_cancels_the_running_engine() {
 exec /bin/sleep 15"#,
     ));
     let started = engine.0.join("bin/started");
-    let active = pp_next();
+    let active = next();
 
     thread::scope(|scope| {
         let running = scope.spawn(|| engine.translate(active, "Sample text"));
@@ -232,7 +200,7 @@ exec /bin/sleep 15"#,
             thread::sleep(Duration::from_millis(10));
         }
         let cancelled_at = Instant::now();
-        let current = pp_next();
+        let current = next();
         assert!(started.exists(), "the engine did not start");
         assert_eq!(running.join().unwrap(), None);
         assert!(cancelled_at.elapsed() < Duration::from_secs(5));
@@ -242,18 +210,37 @@ exec /bin/sleep 15"#,
 }
 
 #[test]
-fn rejects_a_null_pointer_at_the_c_boundary() {
+fn rejects_input_or_output_with_embedded_nul() {
     let _serial = serial_requests();
-    let result = unsafe {
-        pp_translate(
-            pp_next(),
-            c".".as_ptr(),
-            std::ptr::null(),
-            c"English".as_ptr(),
-            true,
-        )
-    };
-    assert!(result.is_null());
+    let echo = Engine::new(Some("cat >/dev/null; echo 'OK[end of text]'"));
+    assert_eq!(echo.translate(next(), "Before\0after"), None);
+
+    let engine = Engine::new(Some(r"cat >/dev/null; printf 'before\0after[end of text]'"));
+    assert_eq!(engine.translate(next(), "Sample text"), None);
+}
+
+#[test]
+fn passes_the_selected_language_and_preserves_surrounding_whitespace() {
+    let _serial = serial_requests();
+    let engine = Engine::new(Some(
+        r#"case "$(cat)" in
+    *'Translate the following text into French.'*'Hello!') echo 'Bonjour ![end of text]' ;;
+    *) exit 1 ;;
+esac"#,
+    ));
+    assert_eq!(
+        run(next(), &engine.0, "  Hello!\n", "French", false).as_deref(),
+        Some("  Bonjour !\n"),
+    );
+}
+
+#[test]
+fn empty_input_and_an_empty_completed_result_are_not_translations() {
+    let _serial = serial_requests();
+    let engine = Engine::new(Some("cat >/dev/null; echo '[end of text]'"));
+    assert_eq!(engine.translate(next(), ""), None);
+    assert_eq!(engine.translate(next(), " \t\n"), None);
+    assert_eq!(engine.translate(next(), "Sample text"), None);
 }
 
 #[test]

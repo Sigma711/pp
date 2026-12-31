@@ -5,7 +5,7 @@
 [![CI](https://github.com/Sigma711/pp/actions/workflows/ci.yml/badge.svg)](https://github.com/Sigma711/pp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-PP is a menu bar app for Apple silicon Macs. Invoke Look Up to translate a word or passage. Press F5 to dictate into the focused text field. PP inserts the transcript by default and can translate it before insertion. Choose **Interface Language** to switch between English, Simplified Chinese, Traditional Chinese, Spanish and French. The default follows macOS. This setting is independent of the speech locale and translation target.
+PP is a Rust menu bar app for Apple silicon Macs. Invoke Look Up to translate a word or passage. Press F5 to dictate into the focused text field. PP inserts the transcript by default and can translate it before insertion. Choose **Interface Language** to switch between English, Simplified Chinese, Traditional Chinese, Spanish and French. The default follows macOS. This setting is independent of the speech locale and translation target.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/lookup-dark.png">
@@ -48,6 +48,8 @@ PP observes the native Look Up popover through Accessibility. macOS can display 
 For long documents, copy the text and choose **Translate Clipboard**. PP only reads the clipboard when you choose this command. It splits masked text into chunks of up to 1,200 UTF-8 bytes, preferring paragraph and sentence boundaries. By default the next chunk receives a short extract of the opening and latest translated sentences. Disable **Use Previous Context in Long Texts** for independent chunks. Closing the card cancels remaining work. Each chunk has a 640-token output budget. Incomplete output and damaged placeholders are rejected. Check translations before using them for consequential tasks.
 
 ## Development
+
+Cargo builds the executable from [src/main.rs](src/main.rs). Rust handles menu commands, Accessibility events, dictation state, translation, login and removal. The [Swift bridge](Mac) renders native AppKit and SwiftUI views and exposes system services. The bundled llama.cpp worker runs inference on demand.
 
 Run `make test` for isolated tests without the model, or `make verify` to build and run the bundled translation checks too. See [Contributing](CONTRIBUTING.md), [architecture and manual checks](docs/testing.md) and [security reporting](SECURITY.md).
 

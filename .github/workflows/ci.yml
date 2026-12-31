@@ -19,5 +19,9 @@ jobs:
           rustup update stable --no-self-update
           rustup default stable
           rustup component add rustfmt clippy
+      - name: Fetch Cargo dependencies
+        run: cargo fetch --locked
       - name: Run isolated tests
+        env:
+          CARGO_NET_OFFLINE: "true"
         run: make test

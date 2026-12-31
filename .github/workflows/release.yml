@@ -33,7 +33,8 @@ jobs:
           rustup update stable --no-self-update
           rustup default stable
           rustup component add rustfmt clippy
-          make verify
+          cargo fetch --locked
+          CARGO_NET_OFFLINE=true make verify
           ./package.sh
       - uses: oras-project/setup-oras@22ce207df3b08e061f537244349aac6ae1d214f6
         with:

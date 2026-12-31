@@ -10,10 +10,10 @@ cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 plutil -lint Info.plist
-bash Tests/UI/run.sh
+bash tests/ui/run.sh
 app="$scratch/LocaleTests.app/Contents"
 mkdir -p "$app/MacOS"
-ditto Resources "$app/Resources"
+ditto resources "$app/Resources"
 cp Info.plist "$app/"
-xcrun swiftc Mac/I18n.swift Tests/I18n/main.swift -o "$app/MacOS/PP"
+xcrun swiftc macos/I18n.swift tests/i18n/main.swift -o "$app/MacOS/PP"
 "$app/MacOS/PP"

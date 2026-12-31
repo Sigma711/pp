@@ -1,11 +1,11 @@
 use std::{env, path::PathBuf, process::Command};
 
 const SWIFT_SOURCES: &[&str] = &[
-    "Mac/Audio.swift",
-    "Mac/Desktop.swift",
-    "Mac/I18n.swift",
-    "Mac/Panel.swift",
-    "Mac/System.swift",
+    "macos/Audio.swift",
+    "macos/Desktop.swift",
+    "macos/I18n.swift",
+    "macos/Panel.swift",
+    "macos/System.swift",
 ];
 
 fn main() {

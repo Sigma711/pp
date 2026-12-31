@@ -6,7 +6,7 @@ use crate::{
 use serde::Serialize;
 
 pub fn languages() -> impl Iterator<Item = (&'static str, &'static str)> {
-    include_str!("../Assets/languages.tsv")
+    include_str!("../assets/languages.tsv")
         .lines()
         .filter_map(|line| line.split_once('\t'))
 }

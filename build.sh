@@ -9,16 +9,16 @@ app="$tmp/PP.app"
 res="$app/Contents/Resources"
 icons="$tmp/PP.iconset"
 mkdir -p "$app/Contents/MacOS" "$res" "$icons"
-cp Assets/PP.png "$res"
-cp Assets/languages.tsv "$res"
-ditto Resources "$res"
+cp assets/PP.png "$res"
+cp assets/languages.tsv "$res"
+ditto resources "$res"
 test -s dist/Engine/model.gguf || { echo "Run ./fetch-model.sh dist/Engine first" >&2; exit 1; }
 ditto dist/Engine "$res/Engine"
-cp Assets/Rust-licenses.txt "$res/Engine/licenses/"
+cp assets/Rust-licenses.txt "$res/Engine/licenses/"
 cp LICENSE "$res/Engine/licenses/PP-MIT.txt"
 for size in 16 32 128 256 512; do
-  sips -z "$size" "$size" Assets/PP.png --out "$icons/icon_${size}x${size}.png" >/dev/null
-  sips -z "$((2*size))" "$((2*size))" Assets/PP.png --out "$icons/icon_${size}x${size}@2x.png" >/dev/null
+  sips -z "$size" "$size" assets/PP.png --out "$icons/icon_${size}x${size}.png" >/dev/null
+  sips -z "$((2*size))" "$((2*size))" assets/PP.png --out "$icons/icon_${size}x${size}@2x.png" >/dev/null
 done
 iconutil -c icns "$icons" -o "$res/PP.icns"
 cp Info.plist "$app/Contents/"

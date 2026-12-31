@@ -1,4 +1,4 @@
-<img src="Assets/PP.png" width="88" alt="Silver tabby PP">
+<img src="assets/PP.png" width="88" alt="Silver tabby PP">
 
 # PP
 
@@ -51,7 +51,7 @@ For long documents, copy the text and choose **Translate Clipboard**. PP only re
 
 ## Development
 
-Cargo builds the executable from [src/main.rs](src/main.rs). Rust handles menu commands, Accessibility events, dictation state, translation, login and removal. The [Swift bridge](Mac) renders native AppKit and SwiftUI views and exposes system services. The bundled llama.cpp worker runs inference on demand.
+Cargo builds the executable from [src/main.rs](src/main.rs). Rust handles menu commands, Accessibility events, dictation state, translation, login and removal. The [Swift bridge](macos) renders native AppKit and SwiftUI views and exposes system services. The bundled llama.cpp worker runs inference on demand.
 
 Run `make test` for isolated tests without the model, or `make verify` to build and run the bundled translation checks too. See [Contributing](CONTRIBUTING.md), [architecture and manual checks](docs/testing.md) and [security reporting](SECURITY.md).
 

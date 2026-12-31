@@ -142,7 +142,7 @@ fn prompt_for(input: &str, lang: &str, history: &str) -> String {
     {
         concat!(
             "Reference the following translations:\n",
-            include_str!("../Resources/zh-Hans.lproj/Database.txt"),
+            include_str!("../resources/zh-Hans.lproj/Database.txt"),
             "\n"
         )
     } else {

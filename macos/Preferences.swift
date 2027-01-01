@@ -28,18 +28,20 @@ private struct PreferencesInfo: Decodable {
     let routes: [String: String]
     let target, voice, dictationTarget, interfaceCode, frequency: String
     let shortcut, clipboardShortcut: String
+    let dictationFinishShortcut: String?
     let useContext, translateDictation, mapping, accessibility, connected, audioAllowed: Bool
     let canRemove, automatic, busy: Bool
     let login: Int
 }
 
 enum PreferencesPage: CaseIterable {
-    case general, translation, dictation, permissions, updates
+    case general, translation, dictionaries, dictation, permissions, updates
 
     var title: String {
         switch self {
         case .general: localizedText("General")
         case .translation: localizedText("Translation Settings")
+        case .dictionaries: localizedText("Dictionaries")
         case .dictation: localizedText("Dictation")
         case .permissions: localizedText("Permissions")
         case .updates: localizedText("Updates")
@@ -50,6 +52,7 @@ enum PreferencesPage: CaseIterable {
         switch self {
         case .general: "gearshape"
         case .translation: "character.bubble"
+        case .dictionaries: "book"
         case .dictation: "mic"
         case .permissions: "lock.shield"
         case .updates: "arrow.down.circle"
@@ -57,9 +60,21 @@ enum PreferencesPage: CaseIterable {
     }
 }
 
+private struct DictionaryEntry: Decodable {
+    enum State: String, Decodable {
+        case bundled, available, downloading, installed, failed
+    }
+
+    let code: String
+    let state: State
+    let size: Int64?
+}
+
 private final class PreferencesNavigation: ObservableObject {
     @Published var page: PreferencesPage
     @Published var confirmRemoval = false
+    @Published var dictionaries: [DictionaryEntry]?
+    @Published var dictionarySearch = ""
 
     init(page: PreferencesPage) {
         self.page = page
@@ -77,6 +92,12 @@ private final class PreferencesNavigation: ObservableObject {
     }
 
     var isVisible: Bool { window?.isVisible == true }
+
+    func updateDictionaries(_ json: String) {
+        guard let entries = try? JSONDecoder().decode([DictionaryEntry].self, from: Data(json.utf8))
+        else { return }
+        navigation.dictionaries = entries
+    }
 
     static func validate(_ json: String) -> Bool {
         guard let info = try? JSONDecoder().decode(PreferencesInfo.self, from: Data(json.utf8)) else {
@@ -114,7 +135,10 @@ private final class PreferencesNavigation: ObservableObject {
             window = panel
         }
         window?.title = localizedText("Settings")
-        if mode == "show", let window { present(window) }
+        if mode == "show", let window {
+            present(window)
+            if navigation.page == .dictionaries { send("dictionary.list") }
+        }
     }
 }
 
@@ -130,7 +154,9 @@ private struct PreferencesView: View {
             VStack(spacing: 4) {
                 ForEach(PreferencesPage.allCases, id: \.self) { item in
                     Button {
+                        guard navigation.page != item else { return }
                         navigation.page = item
+                        if item == .dictionaries { send("dictionary.list") }
                     } label: {
                         HStack(spacing: 8) {
                             Image(systemName: item.icon)
@@ -162,6 +188,7 @@ private struct PreferencesView: View {
                 switch page {
                 case .general: general
                 case .translation: translation
+                case .dictionaries: dictionaries
                 case .dictation: dictation
                 case .permissions: permissions
                 case .updates: updates
@@ -175,6 +202,72 @@ private struct PreferencesView: View {
         }
         .frame(width: 644, height: 470)
         .localizedInterface()
+    }
+
+    @ViewBuilder private var dictionaries: some View {
+        Section {
+            HStack {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                TextField(localizedText("Search dictionaries"), text: $navigation.dictionarySearch)
+                    .textFieldStyle(.plain)
+            }
+        }
+
+        Section {
+            if let dictionaries = navigation.dictionaries {
+                let query = navigation.dictionarySearch.trimmingCharacters(in: .whitespacesAndNewlines)
+                let entries = dictionaries.filter { entry in
+                    query.isEmpty
+                        || dictionaryName(entry).range(
+                            of: query, options: [.caseInsensitive, .diacriticInsensitive], locale: I18n.locale
+                        )
+                            != nil
+                        || entry.code.localizedCaseInsensitiveContains(query)
+                }
+                if entries.isEmpty {
+                    Text(localizedText("No dictionaries found")).foregroundStyle(.secondary)
+                }
+                ForEach(entries, id: \.code) { entry in
+                    LabeledContent {
+                        switch entry.state {
+                        case .bundled:
+                            Text(localizedText("Built In")).foregroundStyle(.secondary)
+                        case .available:
+                            Button(localizedText("Download")) { send("dictionary.download:\(entry.code)") }
+                        case .downloading:
+                            ProgressView().accessibilityLabel(localizedText("Downloading…"))
+                            Button(localizedText("Cancel Download")) {
+                                send("dictionary.cancel:\(entry.code)")
+                            }
+                        case .installed:
+                            Text(localizedText("Installed")).foregroundStyle(.secondary)
+                            Button(localizedText("Remove")) { send("dictionary.remove:\(entry.code)") }
+                        case .failed:
+                            Text(localizedText("Download failed")).foregroundStyle(.secondary)
+                            Button(localizedText("Retry")) { send("dictionary.download:\(entry.code)") }
+                        }
+                    } label: {
+                        Text(dictionaryName(entry))
+                        if let size = entry.size, size > 0 {
+                            Text(size.formatted(.byteCount(style: .file).locale(I18n.locale)))
+                        }
+                    }
+                }
+            } else {
+                ProgressView().accessibilityLabel(localizedText("Dictionaries"))
+            }
+        } header: {
+            Text(localizedText("Dictionaries"))
+        } footer: {
+            Text(localizedText("Dictionaries show word meanings offline."))
+        }
+    }
+
+    private func dictionaryName(_ entry: DictionaryEntry) -> String {
+        info.languages.first { $0.code == entry.code }?.name
+            ?? I18n.locale.localizedString(forIdentifier: entry.code) ?? entry.code
     }
 
     private var general: some View {
@@ -333,6 +426,10 @@ private struct PreferencesView: View {
                 ) {
                     send(info.mapping ? "restore" : "map")
                 }.disabled(info.busy)
+                shortcutRow(
+                    "Insert and End Dictation", value: info.dictationFinishShortcut ?? "",
+                    action: "dictation.finish"
+                )
             } header: {
                 Text(localizedText("Keyboard Shortcut"))
             }

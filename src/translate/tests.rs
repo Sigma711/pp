@@ -249,3 +249,52 @@ fn short_context_budget_counts_bytes_not_characters() {
     assert_eq!(super::context_size(&"a".repeat(321)), "2048");
     assert_eq!(super::context_size(&"€".repeat(107)), "2048");
 }
+
+#[test]
+fn dictionary_notes_follow_the_requested_language_and_never_leak_the_original_on_failure() {
+    let notes = "adj. lasting a very short time\nn. anything short-lived";
+    let translate = |root: &std::path::Path, language| {
+        super::gloss::localize_from(root, notes, language, 0, || false)
+    };
+    let missing = Engine::new(None);
+    assert_eq!(translate(&missing.0, "English").as_deref(), Some(notes));
+    assert_eq!(translate(&missing.0, "Chinese"), None);
+    let english_only = Engine::new(Some(
+        "cat >/dev/null; printf 'A brief period of time[end of text]'",
+    ));
+    for language in ["Chinese", "Traditional Chinese"] {
+        assert_eq!(translate(&english_only.0, language), None);
+    }
+    let engine = Engine::new(Some(
+        r#"
+        data=$(cat)
+        case "$data" in
+          *Chinese*"lasting a very short time"*"anything short-lived"*) printf '1. 形容词：持续时间很短\n2. 名词：短命的事物[end of text]' ;;
+          *) exit 1 ;;
+        esac"#,
+    ));
+    assert_eq!(
+        translate(&engine.0, "Chinese").as_deref(),
+        Some("1. 形容词：持续时间很短\n2. 名词：短命的事物")
+    );
+    assert_eq!(
+        super::gloss::localize_from(&engine.0, notes, "Chinese", 0, || true),
+        None
+    );
+}
+
+#[test]
+fn short_dictation_preview_does_not_wait_for_gpu_initialization() {
+    let _serial = serial_requests();
+    let engine = Engine::new(Some(
+        r#"cat >/dev/null
+case " $* " in
+    *" --device none "*) printf 'CPU[end of text]' ;;
+    *) printf 'Auto[end of text]' ;;
+esac"#,
+    ));
+    let preview = |text| super::preview(next(), &engine.0, text, "English", true);
+    assert_eq!(preview("今天").as_deref(), Some("CPU"));
+    assert_eq!(preview(&"今天".repeat(30)).as_deref(), Some("Auto"));
+    assert_eq!(engine.translate(next(), "今天").as_deref(), Some("Auto"));
+}

@@ -1,3 +1,4 @@
+pub mod gloss;
 use regex_lite::Regex;
 use std::{
     io::{Read, Write},
@@ -57,11 +58,40 @@ pub fn run(id: u64, root: &Path, text: &str, lang: &str, context: bool) -> Optio
     })
 }
 
+#[derive(Clone, Copy)]
+enum Device {
+    Auto,
+    Cpu,
+}
+
+pub fn preview(id: u64, root: &Path, text: &str, lang: &str, context: bool) -> Option<String> {
+    // A short prefix should not be delayed by first-use Metal initialization.
+    let device = if text.chars().take(25).count() <= 24 {
+        Device::Cpu
+    } else {
+        Device::Auto
+    };
+    translate_on(root, text, lang, context, device, || {
+        REQUEST.load(Ordering::SeqCst) != id
+    })
+}
+
 pub fn run_until(
     root: &Path,
     text: &str,
     lang: &str,
     context: bool,
+    stale: impl Fn() -> bool,
+) -> Option<String> {
+    translate_on(root, text, lang, context, Device::Auto, stale)
+}
+
+fn translate_on(
+    root: &Path,
+    text: &str,
+    lang: &str,
+    context: bool,
+    device: Device,
     stale: impl Fn() -> bool,
 ) -> Option<String> {
     let _lock = WORKER.lock().ok()?;
@@ -101,7 +131,7 @@ pub fn run_until(
             output.push_str(literals[0].0);
         } else {
             let prompt = prompt_for(source, lang, &history);
-            let raw = run_engine(root, &prompt, &stale)?;
+            let raw = run_engine(root, &prompt, device, &stale)?;
             let translated = raw.trim().strip_suffix(END_OF_TEXT)?.trim();
             if translated.is_empty() || translated.contains('\0') {
                 return None;
@@ -181,10 +211,59 @@ fn context_size(prompt: &str) -> &'static str {
     }
 }
 
-fn run_engine(root: &Path, prompt: &str, stale: impl Fn() -> bool) -> Option<String> {
-    let mut child = Command::new(root.join("bin/llama-completion"))
+pub(crate) fn with_engine_lock(task: impl FnOnce() -> Result<(), ()>) -> Result<(), ()> {
+    let _guard = WORKER.lock().map_err(|_| ())?;
+    task()
+}
+
+/// Smoke-test the candidate with a fixed phrase, never user text.
+pub(crate) fn probe(root: &Path, model: &Path, stale: impl FnMut() -> bool) -> bool {
+    let prompt = prompt_for("Good morning.", "Chinese", "");
+    invoke(root, model, &prompt, Device::Auto, stale).is_some_and(|raw| {
+        raw.trim()
+            .strip_suffix(END_OF_TEXT)
+            .is_some_and(|text| text.chars().any(|c| ('一'..='鿿').contains(&c)))
+    })
+}
+
+fn run_engine(
+    root: &Path,
+    prompt: &str,
+    device: Device,
+    stale: impl Fn() -> bool,
+) -> Option<String> {
+    if stale() {
+        return None;
+    }
+    if let Some(model) = crate::update::model::active()
+        && let Some(raw) = invoke(root, &model, prompt, device, &stale)
+        && raw
+            .trim()
+            .strip_suffix(END_OF_TEXT)
+            .is_some_and(|s| !s.trim().is_empty() && !s.contains('\0'))
+    {
+        return Some(raw);
+    }
+    if stale() {
+        return None;
+    }
+    invoke(root, &root.join("model.gguf"), prompt, device, stale)
+}
+
+fn invoke(
+    root: &Path,
+    model: &Path,
+    prompt: &str,
+    device: Device,
+    mut stale: impl FnMut() -> bool,
+) -> Option<String> {
+    let mut command = Command::new(root.join("bin/llama-completion"));
+    if matches!(device, Device::Cpu) {
+        command.args(["--device", "none"]);
+    }
+    let mut child = command
         .arg("-m")
-        .arg(root.join("model.gguf"))
+        .arg(model)
         .args([
             "--offline",
             "--no-warmup",

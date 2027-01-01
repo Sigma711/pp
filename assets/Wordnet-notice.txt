@@ -1,0 +1,20 @@
+Open English Wordnet 2026
+
+Copyright 2026 by the Open English Wordnet team.
+Source: https://github.com/globalwordnet/english-wordnet/releases/tag/2026-edition
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Open English Wordnet is derived from Princeton WordNet.
+https://wordnet.princeton.edu/license-and-commercial-use
+See Wordnet-CC-BY-4.0.md and Wordnet-WNDB-license.txt for the upstream
+license and Princeton WordNet copyright notice.
+
+Project citation
+John P. McCrae, Alexandre Rademaker, Francis Bond, Ewa Rudnicka and
+Christiane Fellbaum. 2019. English WordNet 2019 – An Open-Source WordNet
+for English. Proceedings of the 10th Global WordNet Conference.
+https://aclanthology.org/2019.gwc-1.31/
+
+PP compiles single-word English headwords and supplied inflections to a
+lowercase lookup index containing parts of speech and definitions.

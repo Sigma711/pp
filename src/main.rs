@@ -75,6 +75,8 @@ fn main() -> ExitCode {
                     return ExitCode::FAILURE;
                 }
             };
+            update::dictionaries::initialize(&directory);
+            update::model::initialize(directory);
             platform::run();
             Some(())
         }

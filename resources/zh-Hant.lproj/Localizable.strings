@@ -61,3 +61,21 @@
 "Translating…" = "翻譯中…";
 "Translate Dictation" = "翻譯後輸入";
 "Finishing dictation…" = "正在整理聽寫內容…";
+
+"Model" = "模型";
+"Download" = "下載";
+"Retry" = "重試";
+"Resources updated" = "資源已更新";
+"Resources up to date" = "資源已是最新版本";
+"Resource update failed. Try again." = "資源更新失敗，請重試。";
+"Update available · %@" = "有可用更新 · %@";
+
+"Dictionaries" = "字典";
+"Built In" = "內建";
+"Installed" = "已安裝";
+"Downloading…" = "正在下載⋯";
+"Remove" = "移除";
+"Download failed" = "下載失敗";
+"Dictionaries show word meanings offline." = "字典可離線查詢單字釋義。";
+"Search dictionaries" = "搜尋字典";
+"No dictionaries found" = "找不到符合的字典";

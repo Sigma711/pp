@@ -2,6 +2,23 @@
 
 [PP](README.md) · [English](../../../CHANGELOG.md)
 
+## 0.1.4
+
+### ✨ Neue Funktionen
+
+- **Wörter offline nachschlagen.** PP bringt acht Wörterbücher mit. Weitere kannst du unter **Einstellungen → Wörterbücher** hinzufügen oder entfernen. PP übersetzt die gefundenen Bedeutungen auf deinem Mac in die gewählte Sprache.
+- **Beim Diktieren mitlesen.** Ein schwebendes Fenster zeigt den erkannten Text und im Übersetzungsmodus eine Vorschau der Übersetzung. Die optionale Tastenkombination **Einfügen und Diktat beenden** findest du in den Einstellungen.
+- **Das Übersetzungsmodell separat aktualisieren.** Wenn ein Modell-Update verfügbar ist, kannst du es unter **Über PP → Modell** herunterladen. PP prüft die Signatur der Update-Informationen und die heruntergeladene Datei. Danach verwendet PP das Modell für die nächste Übersetzung.
+
+### 🛠 Verbesserungen
+
+- Unter „Über PP“ steht die Downloadgröße neben der verfügbaren App-Version.
+- Wenn du PP über die Einstellungen deinstallierst, werden auch heruntergeladene Modelle und Wörterbücher entfernt.
+
+### 🩹 Fehlerbehebungen
+
+- Beim Beenden eines übersetzten Diktats verwendet PP den endgültigen Text, auch wenn die Vorschau noch nicht auf dem neuesten Stand ist.
+
 ## 0.1.3
 
 ### ✨ Neue Funktionen

@@ -1,0 +1,22 @@
+Multilingual offline dictionary data
+
+Headwords, forms and English glosses are from contributors to the English
+Wiktionary. Look up an entry on Wiktionary and use “View history” to see its
+contributors and revisions.
+https://en.wiktionary.org/wiki/Special:Search
+https://en.wiktionary.org/wiki/Wiktionary:Copyrights
+
+The dictionary packs are available under the Creative Commons
+Attribution-ShareAlike 4.0 International license (CC BY-SA 4.0).
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Kaikki.org publishes the raw English Wiktionary data extracted with
+Wiktextract. PP selects glosses, maps parts of speech and language codes,
+follows forms and redirects, and compiles the result into a lookup index.
+https://kaikki.org/dictionary/rawdata.html
+https://github.com/tatuylonen/wiktextract
+
+Tatu Ylonen. 2022. Wiktextract: Wiktionary as Machine-Readable Structured
+Data. Proceedings of the 13th Conference on Language Resources and
+Evaluation (LREC), pages 1317–1325.
+https://aclanthology.org/2022.lrec-1.140/

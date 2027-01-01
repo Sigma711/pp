@@ -1,6 +1,9 @@
 //! Check on the main queue, fetch off it. Only an explicit install event may restart PP.
+pub(crate) mod dictionaries;
 mod download;
 mod install;
+pub(super) mod model;
+mod model_ui;
 mod notes;
 mod release;
 mod schedule;
@@ -10,7 +13,9 @@ use download::Archive;
 use release::Release;
 use serde_json::json;
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
+    os::unix::fs::MetadataExt,
+    path::Path,
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -19,6 +24,16 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+#[derive(Clone, PartialEq, Eq)]
+pub(super) struct Stamp(u64, u64, u64, i64, i64);
+impl Stamp {
+    pub(super) fn read(path: &Path) -> Option<Self> {
+        let m = path.symlink_metadata().ok()?;
+        m.is_file()
+            .then(|| Self(m.dev(), m.ino(), m.size(), m.ctime(), m.ctime_nsec()))
+    }
+}
+
 const MODEL: &str = "Contents/Resources/Engine/model.gguf";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const FREQUENCY: &str = "updateFrequency";
@@ -26,6 +41,14 @@ const AUTO: &str = "autoDownloadUpdates";
 const LAST: &str = "lastUpdateCheck";
 const DEFERRED: &str = "deferredDownload";
 const CHECK_FAILED: &str = "Could not check for updates. Try again later.";
+
+fn size_label(size: u64) -> String {
+    if size < 1_000_000_000 {
+        format!("{:.1} MB", size as f64 / 1e6)
+    } else {
+        format!("{:.2} GB", size as f64 / 1e9)
+    }
+}
 
 enum State {
     Idle,
@@ -62,11 +85,7 @@ impl State {
             Self::Available(r, None) => call(
                 "t",
                 "PP %@ is available",
-                &if r.size < 1_000_000_000 {
-                    format!("{} · {:.1} MB", r.version, r.size as f64 / 1e6)
-                } else {
-                    format!("{} · {:.2} GB", r.version, r.size as f64 / 1e9)
-                },
+                &format!("{} · {}", r.version, size_label(r.size)),
             ),
             Self::Fetching { percent: 100, .. } => t("Verifying Download…"),
             Self::Fetching { percent, .. } => call("t", "Downloading · %@", &format!("{percent}%")),
@@ -78,13 +97,17 @@ impl State {
 
 thread_local! {
     static STATE: RefCell<State> = const { RefCell::new(State::Idle) };
+    static QUITTING: Cell<bool> = const { Cell::new(false) };
 }
 
 pub fn installing() -> bool {
     STATE.with_borrow(|s| matches!(s, State::Installing))
 }
+fn resource_downloading() -> bool {
+    model_ui::downloading() || dictionaries::downloading()
+}
 pub fn downloading() -> bool {
-    STATE.with_borrow(|s| matches!(s, State::Fetching { .. }))
+    STATE.with_borrow(|s| matches!(s, State::Fetching { .. })) || resource_downloading()
 }
 pub fn has_update() -> bool {
     STATE.with_borrow(|s| s.release().is_some())
@@ -118,7 +141,9 @@ fn render(mode: &str) {
             "notesVersion": release.map_or(VERSION, |r| &r.version),
             "notes": notes::localized(release.map(|r| r.notes.as_str()).unwrap_or_else(|| notes::bundled()), &call("locale", "", "")),
             "last": read(LAST).parse::<u64>().unwrap_or_default(),
-            "canInstall": crate::app::can_install(),
+            "canInstall": crate::app::can_install() && !resource_downloading(),
+            "modelDownloading": resource_downloading(),
+            "packs": [model_ui::view()],
             "percent": if let State::Fetching{percent,..}=s { *percent } else {0},
             "error": matches!(s, State::Failed(_) | State::Available(_, Some(_))),
         })
@@ -153,6 +178,10 @@ fn tick() {
 }
 
 fn check() {
+    if QUITTING.get() || installing() {
+        return;
+    }
+    model_ui::check();
     let previous = match STATE.replace(State::Idle) {
         State::Available(r, _) => Some(r),
         State::Idle | State::Current | State::Failed(_) => None,
@@ -165,17 +194,22 @@ fn check() {
     set(State::Checking(previous));
     thread::spawn(|| {
         let result = download::latest();
-        on_main(move || match result {
-            Ok(Some(r)) => {
-                set(State::Available(r, None));
-                auto_download();
+        on_main(move || {
+            if QUITTING.get() {
+                return;
             }
-            Ok(None) => set(State::Current),
-            Err(()) => {
-                if let State::Checking(Some(r)) = STATE.replace(State::Failed(CHECK_FAILED)) {
-                    STATE.set(State::Available(r, Some(CHECK_FAILED)));
+            match result {
+                Ok(Some(r)) => {
+                    set(State::Available(r, None));
+                    auto_download();
                 }
-                render("");
+                Ok(None) => set(State::Current),
+                Err(()) => {
+                    if let State::Checking(Some(r)) = STATE.replace(State::Failed(CHECK_FAILED)) {
+                        STATE.set(State::Available(r, Some(CHECK_FAILED)));
+                    }
+                    render("");
+                }
             }
         });
     });
@@ -192,6 +226,9 @@ fn auto_download() {
 }
 
 pub fn handle(action: &str) {
+    if QUITTING.get() {
+        return;
+    }
     match action {
         "update.launch" => tick(),
         "update.about" => render("show"),
@@ -207,14 +244,18 @@ pub fn handle(action: &str) {
             render("");
         }
         "update.download" => start_download(),
-        "update.cancel" => cancel(),
+        "update.cancel" => cancel_app_download(),
+        "update.pack.model.check" => model_ui::check(),
+        "update.pack.model.download" => model_ui::download(false),
+        "update.pack.model.retry" => model_ui::retry(),
+        "update.pack.model.cancel" => model_ui::cancel(),
         "update.discard" if STATE.with_borrow(|s| matches!(s, State::Ready(..))) => {
             if let State::Ready(r, _) = STATE.replace(State::Idle) {
                 call("write", DEFERRED, &r.version);
                 set(State::Available(r, None));
             }
         }
-        "update.install" if crate::app::can_install() => start_install(),
+        "update.install" if crate::app::can_install() && !resource_downloading() => start_install(),
         _ => {
             if let Some(value @ ("manual" | "hourly" | "daily" | "weekly")) =
                 action.strip_prefix("update.frequency:")
@@ -228,11 +269,27 @@ pub fn handle(action: &str) {
 }
 
 pub fn shutdown() {
-    cancel();
+    dictionaries::cancel();
+    QUITTING.set(true);
+    cancel_app_download();
+    model_ui::shutdown();
     STATE.set(State::Idle);
 }
 
 pub fn cancel() {
+    dictionaries::cancel();
+    QUITTING.set(true);
+    cancel_app_download();
+    model_ui::cancel();
+}
+
+fn download_finished() {
+    if !downloading() {
+        crate::app::download_finished();
+    }
+}
+
+fn cancel_app_download() {
     STATE.with_borrow(|state| {
         if let State::Fetching {
             cancel, release, ..
@@ -279,6 +336,9 @@ fn start_download() {
                 .map_err(|_| "Download failed or could not be verified.")
             });
         on_main(move || {
+            if !STATE.with_borrow(|state| matches!(state, State::Fetching { .. })) {
+                return;
+            }
             if cancel.load(Ordering::Acquire) {
                 drop(result);
                 set(State::Available(release, None));
@@ -291,7 +351,7 @@ fn start_download() {
                     Err(message) => set(State::Available(release, Some(message))),
                 }
             }
-            crate::app::download_finished();
+            download_finished();
         });
     });
 }

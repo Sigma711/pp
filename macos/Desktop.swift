@@ -1,5 +1,4 @@
 import AppKit
-import CoreServices
 import Darwin
 import Foundation
 import NaturalLanguage
@@ -33,6 +32,20 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var recording = false
     private var translating = false
     private lazy var toast = Bubble()
+    private struct Transcript: Decodable {
+        let source: String
+        let translation: String?
+        let finishing: Bool
+    }
+    private lazy var dictation = DictationPanel { [weak self] in self?.send("dictation.finish") }
+
+    func showDictation(_ json: String) {
+        guard let text = try? JSONDecoder().decode(Transcript.self, from: Data(json.utf8)) else { return }
+        dictation.show(source: text.source, translation: text.translation, finishing: text.finishing)
+    }
+
+    func hideDictation() { dictation.hide() }
+
     private(set) lazy var cards: CardDeck = CardDeck { [weak self] id in
         guard let self else { return }
         if self.cards.count == 0 { self.stopMonitoring() }
@@ -75,6 +88,7 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func preferences(_ json: String, _ mode: String) {
         Preferences.shared.update(json, mode: mode) { [weak self] action in
             self?.send(action)
+            if action.hasPrefix("dictionary.") { return }
             DispatchQueue.main.async { self?.send("preferences.refresh") }
         }
     }
@@ -133,6 +147,7 @@ private final class Desktop: NSObject, NSApplicationDelegate, NSMenuDelegate {
             translating = UserDefaults.standard.bool(forKey: "translated")
         }
         recording = symbol == "recording"
+        Shortcut.shared.setDictationRecording(recording)
         let label =
             tooltip.isEmpty
             ? localizedText(translating ? "Translate Dictation" : "Dictate Without Translating") : tooltip
@@ -204,15 +219,11 @@ public func call(
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(key, forType: .string)
     case "paste": return duplicate(NSPasteboard.general.string(forType: .string))
-    case "dictionary":
-        let length = key.utf16.count
-        guard length > 0 else { return nil }
-        let definition = DCSCopyTextDefinition(nil, key as CFString, CFRange(location: 0, length: length))
-        let text = definition?.takeRetainedValue() as String?
-        return duplicate(text.map(DictionaryLayout.format))
     case "status": desktop?.updateStatus(tooltip: key, symbol: value)
     case "notice": desktop?.notice(key)
     case "toast": desktop?.report(key)
+    case "dictation": desktop?.showDictation(key)
+    case "hideDictation": desktop?.hideDictation()
     case "show": desktop?.show(key)
     case "hide": desktop?.cards.hide()
     case "dismissCard":
@@ -224,6 +235,7 @@ public func call(
     case "menu": desktop?.updateMenu(key)
     case "updates": desktop?.updates(key, value)
     case "preferences": desktop?.preferences(key, value)
+    case "dictionaries": Preferences.shared.updateDictionaries(key)
     case "recordingShortcut": return duplicate(Shortcut.shared.isRecording ? "1" : "0")
     case "shortcut":
         if let action = ShortcutAction(rawValue: key) { Shortcut.shared.record(action) }

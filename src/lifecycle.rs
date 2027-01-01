@@ -49,7 +49,11 @@ fn update_login(system: &impl System, enabled: bool) -> Result<()> {
     Ok(())
 }
 
-fn uninstall_app(system: &impl System, restore_mapping: impl FnOnce() -> Result<()>) -> Result<()> {
+fn uninstall_app(
+    system: &impl System,
+    support: &Path,
+    restore_mapping: impl FnOnce() -> Result<()>,
+) -> Result<()> {
     let bundle = system.bundle()?;
     let app = &bundle.path;
     let has_app_extension = app
@@ -67,6 +71,8 @@ fn uninstall_app(system: &impl System, restore_mapping: impl FnOnce() -> Result<
     restore_mapping()?;
     system.trash(app)?;
     system.clear_preferences(BUNDLE_ID);
+    crate::update::model::cleanup(support);
+    crate::update::dictionaries::cleanup(support);
     Ok(())
 }
 
@@ -172,9 +178,9 @@ mod native {
     }
 
     pub fn uninstall() -> std::result::Result<(), String> {
-        uninstall_app(&Mac, || {
-            mapping::Mapping::new(mapping_directory()?, mapping::MacKeyboard)
-                .restore_for_uninstall()
+        let support = mapping_directory()?;
+        uninstall_app(&Mac, &support, || {
+            mapping::Mapping::new(support.clone(), mapping::MacKeyboard).restore_for_uninstall()
         })
         .map_err(String::from)
     }

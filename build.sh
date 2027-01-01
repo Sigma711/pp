@@ -33,6 +33,25 @@ version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
 ./scripts/release-notes.sh "v$version" > "$res/ReleaseNotes.md"
 test -s dist/Engine/model.gguf || { echo "Run ./fetch-model.sh dist/Engine first" >&2; exit 1; }
 ditto dist/Engine "$res/Engine"
+python3 scripts/pack-wordnet.py "$res/Engine/wordnet.bin"
+# Developers may reuse a previously compiled set. Release builds use one source
+# snapshot for both embedded data and the hashed optional downloads.
+packs=${PP_DICTIONARY_DIR:-}
+if [[ -z "$packs" ]]; then
+  source_dump=${PP_WIKTIONARY_DUMP:-}
+  if [[ -z "$source_dump" ]]; then
+    source_dump="$tmp/wiktionary.jsonl.gz"
+    curl -q --fail --silent --show-error --location --retry 3 --connect-timeout 15 \
+      --proto '=https' --proto-redir '=https' --output "$source_dump" \
+      https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz
+  fi
+  shasum -a 256 "$source_dump"
+  packs="$tmp/compiled"
+  python3 scripts/pack-dictionaries.py "$source_dump" "$packs" --work-dir "$tmp"
+fi
+python3 scripts/stage-dictionaries.py "$packs" "$res/Engine/dictionaries" "$tmp/downloads"
+cp assets/Wiktionary-notice.txt "$res/Engine/licenses/"
+cp assets/Wordnet-notice.txt assets/Wordnet-CC-BY-4.0.md assets/Wordnet-WNDB-license.txt "$res/Engine/licenses/"
 cp assets/Rust-licenses.txt "$res/Engine/licenses/"
 cp LICENSE "$res/Engine/licenses/PP-MIT.txt"
 for size in 16 32 128 256 512; do
@@ -82,3 +101,9 @@ if ! mv "$app" "$dest"; then
   if [[ -d "$tmp/previous.app" ]]; then mv "$tmp/previous.app" "$dest"; fi
   exit 1
 fi
+
+# Publish only the downloads paired with this exact signed catalog.
+if [[ -e "$out/dictionary-downloads" ]]; then
+  mv "$out/dictionary-downloads" "$tmp/previous-downloads"
+fi
+mv "$tmp/downloads" "$out/dictionary-downloads"

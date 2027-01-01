@@ -24,8 +24,9 @@ cat > "$app/Info.plist" <<'PLIST'
 </plist>
 PLIST
 xcrun swiftc -swift-version 5 -whole-module-optimization -module-cache-path "$build_dir/modules" \
-    "$repo_root/macos/I18n.swift" "$repo_root/macos/Panel.swift" "$repo_root/macos/About.swift" \
-    "$repo_root/macos/Preferences.swift" "$repo_root/tests/ui/main.swift" -o "$app/MacOS/PPUITests"
+    "$repo_root/macos/I18n.swift" "$repo_root/macos/Panel.swift" "$repo_root/macos/DictationPanel.swift" \
+    "$repo_root/macos/About.swift" "$repo_root/macos/Preferences.swift" "$repo_root/tests/ui/main.swift" \
+    -o "$app/MacOS/PPUITests"
 if [[ $# -eq 1 ]]; then
     for appearance in light dark; do
         "$app/MacOS/PPUITests" -interfaceLanguage zh-Hans -appAppearance "$appearance" --screenshots "$1"

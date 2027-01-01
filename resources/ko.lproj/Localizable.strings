@@ -61,3 +61,21 @@
 "Translating…" = "번역 중…";
 "Translate Dictation" = "받아쓴 내용 번역";
 "Finishing dictation…" = "받아쓰기 마무리 중…";
+
+"Model" = "모델";
+"Download" = "다운로드";
+"Retry" = "다시 시도";
+"Resources updated" = "리소스가 업데이트되었습니다";
+"Resources up to date" = "리소스가 최신 상태입니다";
+"Resource update failed. Try again." = "리소스를 업데이트하지 못했습니다. 다시 시도하세요.";
+"Update available · %@" = "업데이트 사용 가능 · %@";
+
+"Dictionaries" = "사전";
+"Built In" = "내장";
+"Installed" = "설치됨";
+"Downloading…" = "다운로드 중…";
+"Remove" = "제거";
+"Download failed" = "다운로드 실패";
+"Dictionaries show word meanings offline." = "오프라인에서 단어 뜻을 찾아볼 수 있습니다.";
+"Search dictionaries" = "사전 검색";
+"No dictionaries found" = "일치하는 사전이 없습니다";

@@ -1,3 +1,4 @@
 "%@ (unavailable)" = "%@ (недоступно)";
 "Press a key with ⌃, ⌥ or ⌘. F5 is reserved for dictation." = "Нажмите клавишу вместе с ⌃, ⌥ или ⌘. Клавиша F5 отведена для диктовки.";
 "Shortcut unavailable. Try another." = "Сочетание клавиш недоступно. Попробуйте другое.";
+"Insert and End Dictation" = "Вставить текст и завершить диктовку";

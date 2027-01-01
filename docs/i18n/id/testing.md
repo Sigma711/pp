@@ -19,7 +19,7 @@ open dist/PP.app
 
 ## Pengemasan dan rilis
 
-Setelah `make verify`, jalankan `./package.sh`, lalu jalankan `shasum -a 256 -c SHA256SUMS` dari `dist/release/`. Pengemasan memverifikasi tanda tangan dan menguji pembaruan lewat ZIP penuh serta ZIP delta yang memakai model yang sudah terpasang. Perbarui `CHANGELOG.md` dan tinjau catatan dengan `./scripts/release-notes.sh v0.1.3`, menggunakan tag rilis yang sebenarnya. Jalankan alur rilis secara manual di `main`. Masukkan tag dan hasil `git rev-parse HEAD` sebagai `verified_commit` setelah commit tersebut diperiksa di Mac dengan chip Apple. File yang sama diterbitkan ke GHCR dan GitHub Releases.
+Setelah `make verify`, jalankan `./package.sh`, lalu jalankan `shasum -a 256 -c SHA256SUMS` dari `dist/release/`. Pengemasan memverifikasi tanda tangan dan menguji pembaruan lewat ZIP penuh serta ZIP delta yang memakai model yang sudah terpasang. Perbarui `CHANGELOG.md` dan tinjau catatan dengan `./scripts/release-notes.sh v0.1.4`, menggunakan tag rilis yang sebenarnya. Jalankan alur rilis secara manual di `main`. Masukkan tag dan hasil `git rev-parse HEAD` sebagai `verified_commit` setelah commit tersebut diperiksa di Mac dengan chip Apple. File yang sama diterbitkan ke GHCR dan GitHub Releases.
 
 ## Rilis dengan sertifikat bertanda tangan sendiri
 

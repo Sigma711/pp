@@ -146,6 +146,7 @@ fn preferences(busy: bool, installed: bool) -> String {
         "frequency": frequency,
         "automatic": automatic,
         "shortcut": call("shortcutLabel", "selection", ""),
+        "dictationFinishShortcut": call("shortcutLabel", "dictation.finish", ""),
         "clipboardShortcut": call("shortcutLabel", "clipboard", "")
     }).to_string()
 }

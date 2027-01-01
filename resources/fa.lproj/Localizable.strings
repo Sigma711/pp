@@ -61,3 +61,21 @@
 "Translating…" = "در حال ترجمه…";
 "Translate Dictation" = "ترجمهٔ دیکته";
 "Finishing dictation…" = "در حال پایان دادن به دیکته…";
+
+"Model" = "مدل";
+"Download" = "بارگیری";
+"Retry" = "تلاش دوباره";
+"Resources updated" = "منابع به‌روز شدند";
+"Resources up to date" = "منابع به‌روز هستند";
+"Resource update failed. Try again." = "به‌روزرسانی منابع انجام نشد. دوباره تلاش کنید.";
+"Update available · %@" = "به‌روزرسانی در دسترس است · %@";
+
+"Dictionaries" = "واژه‌نامه‌ها";
+"Built In" = "داخلی";
+"Installed" = "نصب‌شده";
+"Downloading…" = "در حال بارگیری…";
+"Remove" = "حذف";
+"Download failed" = "بارگیری ناموفق بود";
+"Dictionaries show word meanings offline." = "با واژه‌نامه‌ها می‌توانید معنی واژه‌ها را آفلاین پیدا کنید.";
+"Search dictionaries" = "جست‌وجوی واژه‌نامه‌ها";
+"No dictionaries found" = "واژه‌نامه‌ای پیدا نشد";

@@ -61,3 +61,21 @@
 "Translating…" = "Traduction…";
 "Translate Dictation" = "Traduire la dictée";
 "Finishing dictation…" = "Fin de la dictée…";
+
+"Model" = "Modèle";
+"Download" = "Télécharger";
+"Retry" = "Réessayer";
+"Resources updated" = "Ressources mises à jour";
+"Resources up to date" = "Les ressources sont à jour";
+"Resource update failed. Try again." = "Impossible de mettre à jour les ressources. Réessayez.";
+"Update available · %@" = "Mise à jour disponible · %@";
+
+"Dictionaries" = "Dictionnaires";
+"Built In" = "Intégré";
+"Installed" = "Installé";
+"Downloading…" = "Téléchargement…";
+"Remove" = "Supprimer";
+"Download failed" = "Échec du téléchargement";
+"Dictionaries show word meanings offline." = "Consultez le sens des mots hors ligne.";
+"Search dictionaries" = "Rechercher un dictionnaire";
+"No dictionaries found" = "Aucun dictionnaire trouvé";

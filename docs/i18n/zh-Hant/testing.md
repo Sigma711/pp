@@ -19,7 +19,7 @@ open dist/PP.app
 
 ## 封裝與發布
 
-`make verify` 通過後執行 `./package.sh`，並在 `dist/release/` 執行 `shasum -a 256 -c SHA256SUMS`。封裝時會檢查簽章，測試完整 ZIP 及重用本機模型的差異 ZIP。更新 `CHANGELOG.md`，將 `./scripts/release-notes.sh v0.1.3` 換上實際標籤以預覽發布說明。於 `main` 手動啟動發布工作流程，填入標籤及在 Apple 晶片 Mac 上驗證過的 `git rev-parse HEAD`（`verified_commit`）。工作流程會從指定提交重新建置，將相同檔案發布至 GHCR 和 GitHub Releases。
+`make verify` 通過後執行 `./package.sh`，並在 `dist/release/` 執行 `shasum -a 256 -c SHA256SUMS`。封裝時會檢查簽章，測試完整 ZIP 及重用本機模型的差異 ZIP。更新 `CHANGELOG.md`，將 `./scripts/release-notes.sh v0.1.4` 換上實際標籤以預覽發布說明。於 `main` 手動啟動發布工作流程，填入標籤及在 Apple 晶片 Mac 上驗證過的 `git rev-parse HEAD`（`verified_commit`）。工作流程會從指定提交重新建置，將相同檔案發布至 GHCR 和 GitHub Releases。
 
 ## 自簽發行
 

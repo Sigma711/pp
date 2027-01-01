@@ -61,3 +61,21 @@
 "Translating…" = "Menerjemahkan…";
 "Translate Dictation" = "Terjemahkan dikte";
 "Finishing dictation…" = "Menyelesaikan dikte…";
+
+"Model" = "Model";
+"Download" = "Unduh";
+"Retry" = "Coba Lagi";
+"Resources updated" = "Sumber daya diperbarui";
+"Resources up to date" = "Sumber daya sudah mutakhir";
+"Resource update failed. Try again." = "Gagal memperbarui sumber daya. Coba lagi.";
+"Update available · %@" = "Pembaruan tersedia · %@";
+
+"Dictionaries" = "Kamus";
+"Built In" = "Bawaan";
+"Installed" = "Terpasang";
+"Downloading…" = "Mengunduh…";
+"Remove" = "Hapus";
+"Download failed" = "Gagal mengunduh";
+"Dictionaries show word meanings offline." = "Cari arti kata tanpa koneksi internet.";
+"Search dictionaries" = "Cari kamus";
+"No dictionaries found" = "Tidak ada kamus yang cocok";

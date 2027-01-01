@@ -10,35 +10,111 @@ on:
         description: Existing release tag to package
         required: true
         type: string
+      wiktionary_sha256:
+        description: SHA-256 of the verified Wiktionary gzip (required for releases with optional dictionaries)
+        required: false
+        type: string
 permissions:
   contents: read
 concurrency: release
+env:
+  VERIFIED_COMMIT: ${{ inputs.verified_commit }}
+  TAG: ${{ inputs.tag }}
 jobs:
-  publish:
+  dictionaries:
+    name: Verify release tag and compile dictionaries
     if: github.ref == 'refs/heads/main'
-    runs-on: xcode-27
-    timeout-minutes: 45
-    permissions:
-      contents: write
-      packages: write
-    env:
-      VERIFIED_COMMIT: ${{ inputs.verified_commit }}
-      TAG: ${{ inputs.tag }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Verify release identity
+        id: source
+        env:
+          WIKTIONARY_SHA256: ${{ inputs.wiktionary_sha256 }}
         run: |
           set -euo pipefail
+          [[ "$VERIFIED_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$VERIFIED_COMMIT"
           git merge-base --is-ancestor "$VERIFIED_COMMIT" "$GITHUB_SHA"
           git diff --exit-code "$VERIFIED_COMMIT" "$GITHUB_SHA" -- . ':(exclude).github/workflows'
           git switch --detach "$VERIFIED_COMMIT"
+          if [[ -f scripts/pack-dictionaries.py ]]; then
+            if [[ ! "$WIKTIONARY_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+              echo '::error::Provide the lowercase SHA-256 of the verified Wiktionary gzip.'
+              exit 1
+            fi
+            echo 'compile=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        if: steps.source.outputs.compile == 'true'
+        with:
+          python-version: '3.12'
+      - name: Compile the verified Wiktionary snapshot
+        if: steps.source.outputs.compile == 'true'
+        env:
+          WIKTIONARY_SHA256: ${{ inputs.wiktionary_sha256 }}
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --only-binary=:all: --no-deps \
+            --require-hashes -r <(printf '%s\n' \
+              'orjson==3.11.9 --hash=sha256:be4fa4f0af7fa18951f7ab3fc2148e223af211bf03f59e1c6034ec3f97f21d61')
+          df -h "$RUNNER_TEMP"
+          dump="$RUNNER_TEMP/wiktionary.jsonl.gz"
+          trap 'rm -f "$dump"' EXIT
+          curl -q --fail --silent --show-error --location --retry 3 --connect-timeout 15 \
+            --speed-limit 1024 --speed-time 60 --proto '=https' --proto-redir '=https' \
+            --output "$dump" https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz
+          printf '%s  %s\n' "$WIKTIONARY_SHA256" "$dump" | sha256sum --check
+          SQLITE_TMPDIR="$RUNNER_TEMP" python scripts/pack-dictionaries.py \
+            "$dump" "$RUNNER_TEMP/dictionaries" --work-dir "$RUNNER_TEMP"
+          du -sh "$RUNNER_TEMP/dictionaries"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        id: upload
+        if: steps.source.outputs.compile == 'true'
+        with:
+          name: pp-dictionaries-${{ inputs.wiktionary_sha256 }}
+          path: ${{ runner.temp }}/dictionaries/*.bin
+          if-no-files-found: error
+          overwrite: true
+          compression-level: 1
+          retention-days: 7
+
+  publish:
+    needs: dictionaries
+    runs-on: xcode-27
+    timeout-minutes: 120
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ inputs.verified_commit }}
+          persist-credentials: false
+      - name: Check bundle version and prepare release notes
+        run: |
+          set -euo pipefail
           test "$TAG" = "v$(plutil -extract CFBundleShortVersionString raw Info.plist)"
           ./scripts/release-notes.sh "$TAG" > "$RUNNER_TEMP/notes.md"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: needs.dictionaries.outputs.artifact_id != ''
+        with:
+          artifact-ids: ${{ needs.dictionaries.outputs.artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/dictionaries
+      - name: Install build dependencies
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup component add rustfmt clippy
+          cargo fetch --locked
       - name: Prepare release signing
         id: signing
         env:
@@ -110,12 +186,19 @@ jobs:
           PP_CODESIGN_IDENTITY: ${{ steps.signing.outputs.identity }}
           PP_CODESIGN_KEYCHAIN: ${{ steps.signing.outputs.keychain }}
         run: |
+          set -euo pipefail
           if [[ -z "$PP_SELF_SIGNED_SHA1" ]]; then unset PP_SELF_SIGNED_SHA1; fi
-          rustup update stable --no-self-update
-          rustup default stable
-          rustup component add rustfmt clippy
-          cargo fetch --locked
+          if [[ -f scripts/pack-dictionaries.py ]]; then
+            export PP_DICTIONARY_DIR="$RUNNER_TEMP/dictionaries"
+            test -d "$PP_DICTIONARY_DIR"
+          fi
+          df -h "$RUNNER_TEMP"
           CARGO_NET_OFFLINE=true make smoke
+          if [[ -n "${PP_DICTIONARY_DIR:-}" ]]; then
+            rm -rf "$PP_DICTIONARY_DIR"
+          fi
+          # Packaging uses the signed bundle; drop the duplicate engine first.
+          rm -rf dist/Engine
           ./package.sh
       - name: Remove temporary signing keychain
         if: ${{ always() && steps.signing.outputs.directory != '' }}
@@ -143,12 +226,78 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$VERIFIED_COMMIT"
           archive="PP-${TAG#v}-macOS-arm64.zip"
           deltas=("${archive%.zip}"-delta-*.zip)
           test "${#deltas[@]}" -eq 1
           delta="${deltas[0]}"
           test -s "$delta"
           image="${archive%.zip}.dmg"
+          app_assets=("$image" "$archive" "$delta" SHA256SUMS)
+
+          release_assets_match() {
+            local tag=$1 expected=$2
+            gh release view "$tag" --json assets | jq -e --slurpfile expected "$expected" '
+              all(.assets[]; .state == "uploaded") and
+              (([.assets[] | {name,size,digest}] | sort_by(.name)) == $expected[0])
+            ' > /dev/null || {
+              echo "::error::Release $tag assets do not match $expected."
+              return 1
+            }
+          }
+
+          # Verify the intended files before uploading any release assets.
+          for file in "${app_assets[@]}"; do
+            size=$(stat -f %z "$file")
+            test "$size" -gt 0 && test "$size" -lt 2147483648 || exit 1
+            digest=$(shasum -a 256 "$file" | cut -d' ' -f1)
+            jq -n --arg name "$file" --arg digest "sha256:$digest" --argjson size "$size" \
+              '{name:$name,size:$size,digest:$digest}'
+          done | jq -s 'sort_by(.name)' > "$RUNNER_TEMP/app-assets.json"
+
+          catalog=../PP.app/Contents/Resources/Engine/dictionaries/catalog.json
+          if [[ -f ../../scripts/pack-dictionaries.py ]]; then
+            test -s "$catalog"
+            packs=(../dictionary-downloads/pp-*.bin)
+            test "${#packs[@]}" -eq 91
+            jq -e 'to_entries | map({name:("pp-" + .key + ".bin"),size:.value.size,
+              digest:("sha256:" + .value.sha256)}) | select(length == 91) | sort_by(.name)' \
+              "$catalog" > "$RUNNER_TEMP/dictionary-assets.json"
+          fi
+
+          if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft); then
+            if [[ "$draft" != true ]]; then
+              echo "::error::PP $TAG has already been published."
+              exit 1
+            fi
+          else
+            gh release create "$TAG" --draft --verify-tag --title "PP $TAG" \
+              --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+          gh release upload "$TAG" --clobber "${app_assets[@]}"
+          release_assets_match "$TAG" "$RUNNER_TEMP/app-assets.json"
+
+          if [[ -f "$catalog" ]]; then
+            dictionary_tag="pp-dictionaries-$TAG"
+            if state=$(gh release view "$dictionary_tag" --json isDraft,isPrerelease); then
+              draft=$(jq -r .isDraft <<< "$state")
+              if [[ "$draft" == false ]] && ! jq -e .isPrerelease <<< "$state" >/dev/null; then
+                echo "::error::The published $dictionary_tag release must be a prerelease."
+                exit 1
+              fi
+            else
+              gh release create "$dictionary_tag" --draft --target "$VERIFIED_COMMIT" \
+                --prerelease --latest=false --title "Offline dictionaries for PP $TAG" \
+                --notes-file ../../assets/Wiktionary-notice.txt
+              draft=true
+            fi
+            if [[ "$draft" == true ]]; then
+              gh release upload "$dictionary_tag" --clobber "${packs[@]}"
+            fi
+            # Compare GitHub's stored digests to the catalog inside the signed app.
+            release_assets_match "$dictionary_tag" "$RUNNER_TEMP/dictionary-assets.json"
+          fi
+
           repository=$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
           ref="ghcr.io/$repository:$TAG"
           echo "$GH_TOKEN" | oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
@@ -163,5 +312,7 @@ jobs:
           for file in "$archive" "$delta" "$image" SHA256SUMS; do
             grep -q "$(shasum -a 256 "$file" | cut -d' ' -f1)" manifest.json
           done
-          gh release create "$TAG" --verify-tag --title "PP $TAG" \
-            --notes-file "$RUNNER_TEMP/notes.md" "$image" "$archive" "$delta" SHA256SUMS
+          if [[ -f "$catalog" && "$draft" == true ]]; then
+            gh release edit "$dictionary_tag" --draft=false --prerelease --latest=false
+          fi
+          gh release edit "$TAG" --draft=false

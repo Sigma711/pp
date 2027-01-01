@@ -14,21 +14,6 @@ import SwiftUI
     func shouldDismiss(inside: Bool) -> Bool { !inside && !pinned }
 }
 
-enum DictionaryLayout {
-    static func format(_ text: String) -> String {
-        guard text.contains("①") else { return text }
-        // Dictionary Services returns flattened headwords, grammar and numbered senses.
-        let header = text.replacingOccurrences(
-            of: #"\| +(?=noun\b|verb\b|adjective\b|adverb\b)"#, with: "|\n",
-            options: .regularExpression)
-        return header.replacingOccurrences(
-            of: #"[ \t]*([①-⑳]) *"#, with: "\n$1 ", options: .regularExpression
-        ).replacingOccurrences(
-            of: #"([①-⑳] \([^()\n]+\)) +(?=[\p{Han}])"#,
-            with: "$1\n　", options: .regularExpression)
-    }
-}
-
 struct ScrollMetrics: Equatable {
     var height: CGFloat = 0
     var offset: CGFloat = 0

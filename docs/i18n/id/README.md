@@ -1,4 +1,4 @@
-# PP · v0.1.3
+# PP · v0.1.4
 
 [English](../../../README.md) · [简体中文](../zh-Hans/README.md) · [繁體中文](../zh-Hant/README.md) · [Español](../es/README.md) · [Français](../fr/README.md) · [Português](../pt/README.md) · [Deutsch](../de/README.md) · [Русский](../ru/README.md) · [العربية](../ar/README.md) · [فارسی](../fa/README.md) · **Bahasa** · [日本語](../ja/README.md) · [한국어](../ko/README.md)
 
@@ -26,6 +26,7 @@ Tekan kuat sebuah kata untuk mencarinya di macOS. Jika hanya kamus yang muncul, 
 ## Dikte dan pemecahan masalah
 
 - Di **Pengaturan → Izin**, izinkan aksesibilitas, mikrofon dan pengenalan ucapan. Di **Dikte**, sesuaikan **Bahasa dikte** dengan bahasa yang akan dipakai. Klik kolom teks lalu tekan **F5** untuk mulai. Tekan sekali lagi untuk memasukkan hasilnya. Aktifkan **Terjemahkan dikte** untuk menerjemahkannya dahulu.
+- Panel tetap terbuka saat Anda mengeklik di luar panel. Teks diperbarui saat Anda berbicara. Jika terjemahan aktif, hasilnya muncul di bawah teks asli. Tekan **×**, **F5**, atau pintasan opsional **Sisipkan teks dan akhiri dikte** untuk menyisipkan hasil akhir. Jika fokus berpindah, salin hasil dari menu PP. Batalkan dikte untuk membuang teks.
 - Jika tombol membuka fitur dikte macOS, gunakan **Petakan tombol mikrofon ke F5…** di **Dikte**. PP memulihkan fungsi tombol saat ditutup.
 - Jika teks gagal dimasukkan, pilih **Salin teks yang belum disisipkan**. Jika PP tidak dapat menerjemahkan pilihan, periksa izin aksesibilitas di Pengaturan Sistem, lalu buka kembali menu kucing. Anda juga bisa memakai layanan macOS atau menerjemahkan isi papan klip.
 
@@ -34,6 +35,16 @@ Tekan kuat sebuah kata untuk mencarinya di macOS. Jika hanya kamus yang muncul, 
 - Lihat versi, catatan rilis, dan status di **Mengenai PP**. Atur jadwal dan unduhan otomatis di **Pengaturan → Pembaruan**. PP memeriksa setiap hari secara bawaan dan meminta konfirmasi sebelum memasang pembaruan dan membuka ulang aplikasi. Pembaruan mengganti aplikasi di lokasi semula dan menghapus salinan lama setelah prosesnya berhasil. Pengguna versi 0.1.1 atau lebih lama perlu mengunduh pembaruan lengkap sekali. Selanjutnya unduhan bisa lebih kecil jika model yang ada cocok.
 - Aktifkan **Buka saat masuk** di **Pengaturan → Umum** agar PP terbuka saat Anda masuk ke Mac.
 - Pilih **Pengaturan → Umum → Hapus PP → Pindahkan ke Tong Sampah dan hapus pengaturan** untuk membuang salinan yang sedang dipakai, menghapus pengaturan, mematikan fitur buka saat masuk, dan memulihkan tombol.
+
+## Pembaruan model dan catatan kata
+
+Jika pembaruan model terjemahan tersedia, buka **Mengenai PP → Model** untuk mengunduhnya. PP memeriksa pembaruan model sesuai jadwal pembaruan aplikasi dan mengunduhnya atas permintaan Anda. Sebelum memakai model tersebut pada terjemahan berikutnya, PP memverifikasi tanda tangan informasi pembaruan dan berkas unduhan. Jika unduhan atau verifikasi gagal, PP menggunakan model sebelumnya atau model bawaan. Model bawaan berfungsi tanpa internet. Menghapus PP lewat Pengaturan juga menghapus model dan kamus yang telah diunduh.
+
+PP mencari kata dalam kamus bahasa sumbernya. Entri bahasa Inggris berasal dari Open English Wordnet 2026. Entri bahasa lain berasal dari Wiktionary edisi bahasa Inggris melalui Kaikki dan Wiktextract. Model lokal menerjemahkan makna yang ditemukan ke bahasa tujuan pilihan Anda. Terjemahannya bisa kurang tepat. Jika perlu, PP memeriksa kamus lain yang terpasang dan melewatkan catatan jika tidak ada hasil.
+
+PP menyertakan kamus bahasa Tionghoa, Inggris, Spanyol, Prancis, Portugis, Rusia, Jepang, dan Korea. Anda dapat mengunduh atau menghapus kamus tambahan di **Pengaturan**. Kamus yang sudah terpasang bisa digunakan tanpa internet dan tidak bergantung pada kamus macOS. Cakupan kosakata berbeda menurut bahasa dan sistem tulisan.
+
+Di aplikasi yang mendukungnya, Anda tetap bisa memakai fitur pencarian definisi macOS. Jika yang muncul hanya kamus sistem, coba **Terjemahkan teks yang dipilih**.
 
 ## Privasi
 

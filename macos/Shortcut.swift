@@ -21,6 +21,10 @@ struct TranslationKey: Codable {
         label = active.map { $0.2 }.joined() + title
     }
 
+    func matches(_ other: Self) -> Bool {
+        key == other.key && modifiers == other.modifiers
+    }
+
     private static func title(_ code: Int, _ name: String) -> String? {
         let special = [
             kVK_Return: "↩", kVK_Tab: "⇥", kVK_Delete: "⌫", kVK_ForwardDelete: "⌦",
@@ -43,9 +47,19 @@ struct TranslationKey: Codable {
 
 enum ShortcutAction: String, CaseIterable {
     case selection, clipboard
-    var storage: String { rawValue + "Shortcut" }
+    case dictationFinish = "dictation.finish"
+
+    var storage: String { self == .dictationFinish ? "dictationFinishShortcut" : rawValue + "Shortcut" }
     var title: String {
-        localizedText(self == .selection ? "Translate Selected Text" : "Translate Clipboard")
+        switch self {
+        case .selection: localizedText("Translate Selected Text")
+        case .clipboard: localizedText("Translate Clipboard")
+        case .dictationFinish: localizedText("Insert and End Dictation")
+        }
+    }
+
+    func isActive(whileDictating: Bool) -> Bool {
+        self != .dictationFinish || whileDictating
     }
 }
 
@@ -59,11 +73,11 @@ struct ShortcutBindings {
     private var generation: UInt32 = 0
 
     mutating func replace(
-        _ action: ShortcutAction, with key: TranslationKey, register: (UInt32) -> Bool
+        _ action: ShortcutAction, with key: TranslationKey, reserved: [TranslationKey] = [],
+        register: (UInt32) -> Bool
     ) -> Bool {
-        if let match = entries.first(where: {
-            $0.value.key.key == key.key && $0.value.key.modifiers == key.modifiers
-        }) {
+        guard !reserved.contains(where: key.matches) else { return false }
+        if let match = entries.first(where: { key.matches($0.value.key) }) {
             return match.key == action
         }
         let next = generation &+ 1
@@ -92,6 +106,7 @@ final class Shortcut {
     private var bindings = ShortcutBindings()
     private var recorder: NSAlert?
     private var recording: ShortcutAction?
+    private var dictationRecording = false
 
     var isRecording: Bool { recorder != nil }
 
@@ -102,7 +117,10 @@ final class Shortcut {
 
     func label(_ action: ShortcutAction) -> String {
         guard let binding = saved(action) else { return "" }
-        return hotKeys[action] == nil ? localizedText("%@ (unavailable)", binding.label) : binding.label
+        if action.isActive(whileDictating: dictationRecording), hotKeys[action] == nil {
+            return localizedText("%@ (unavailable)", binding.label)
+        }
+        return binding.label
     }
 
     func start(send: @escaping (String) -> Void) {
@@ -125,8 +143,19 @@ final class Shortcut {
                     Shortcut.shared.handle(id, down: GetEventKind(event) == kEventHotKeyPressed)
                 }
             }, events.count, &events, nil, &handler)
-        for action in ShortcutAction.allCases {
+        for action in ShortcutAction.allCases where action.isActive(whileDictating: dictationRecording) {
             if let key = saved(action) { _ = register(key, for: action) }
+        }
+    }
+
+    func setDictationRecording(_ recording: Bool) {
+        guard dictationRecording != recording else { return }
+        dictationRecording = recording
+        if recording {
+            if let key = saved(.dictationFinish) { _ = register(key, for: .dictationFinish) }
+        } else {
+            // Carbon hotkeys are exclusive. Release this combination so the active app receives it.
+            unregister(.dictationFinish)
         }
     }
 
@@ -153,7 +182,11 @@ final class Shortcut {
         guard handler != nil, key.modifiers & UInt32(cmdKey | optionKey | controlKey) != 0,
             Int(key.key) != kVK_F5, Int(key.key) != kVK_Escape, key.key < 128
         else { return false }
-        return bindings.replace(action, with: key) { id in
+        let otherActions: [ShortcutAction] =
+            action == .dictationFinish ? [.selection, .clipboard] : [.dictationFinish]
+        // A saved finish key still conflicts with PP's other shortcuts while it is inactive.
+        let reserved = otherActions.compactMap(saved)
+        return bindings.replace(action, with: key, reserved: reserved) { id in
             guard let next = Self.reserve(key, id: id) else { return false }
             if let previous = hotKeys.updateValue(next, forKey: action) {
                 UnregisterEventHotKey(previous)
@@ -212,6 +245,7 @@ final class Shortcut {
                 return nil
             }
             UserDefaults.standard.set(try? JSONEncoder().encode(key), forKey: action.storage)
+            if !action.isActive(whileDictating: self.dictationRecording) { self.unregister(action) }
             changed = true
             NSApp.stopModal()
             return nil
@@ -242,5 +276,6 @@ final class Shortcut {
         if let handler { RemoveEventHandler(handler) }
         handler = nil
         send = nil
+        dictationRecording = false
     }
 }

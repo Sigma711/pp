@@ -1,3 +1,4 @@
 "%@ (unavailable)" = "%@ (غير متاح)";
 "Press a key with ⌃, ⌥ or ⌘. F5 is reserved for dictation." = "اضغط على مفتاح مع ⌃ أو ⌥ أو ⌘. المفتاح F5 مخصّص للإملاء.";
 "Shortcut unavailable. Try another." = "الاختصار غير متاح. جرّب اختصارًا آخر.";
+"Insert and End Dictation" = "إدراج النص وإنهاء الإملاء";

@@ -1,6 +1,6 @@
 <img src="assets/PP.png" width="82" alt="PP, a silver tabby">
 
-# PP · v0.1.3
+# PP · v0.1.4
 
 **English** · [简体中文](docs/i18n/zh-Hans/README.md) · [繁體中文](docs/i18n/zh-Hant/README.md) · [Español](docs/i18n/es/README.md) · [Français](docs/i18n/fr/README.md) · [Português](docs/i18n/pt/README.md) · [Deutsch](docs/i18n/de/README.md) · [Русский](docs/i18n/ru/README.md) · [العربية](docs/i18n/ar/README.md) · [فارسی](docs/i18n/fa/README.md) · [Bahasa](docs/i18n/id/README.md) · [日本語](docs/i18n/ja/README.md) · [한국어](docs/i18n/ko/README.md)
 
@@ -49,6 +49,8 @@ Select **Good morning** in TextEdit. Right-click and choose **Services → Trans
 | Speak one language and type another | Pick a target or rule in **Settings → Translation**. Turn on **Translate Dictation** in **Settings → Dictation**. Turn it off to type the original words. |
 | Translate a long document | Select the passage and choose **Translate Selected Text**. PP translates it in sections. Leave **Use Previous Context in Long Texts** on for continuity. Turn it off for unrelated passages. Closing the card cancels remaining work. |
 
+The floating panel stays open when you click elsewhere. Watch the transcript change as PP recognizes your speech. In translation mode the translation follows below. Click **×**, press **F5**, or use the optional **Insert and End Dictation** shortcut to insert the final result. If focus has moved, copy the result from the PP menu. Choose **Cancel Dictation** to discard it.
+
 Short whiskers mean original dictation. Long whiskers mean translated dictation. In both modes, the cat smiles only while recording.
 
 ## If something goes wrong
@@ -67,6 +69,16 @@ Short whiskers mean original dictation. Long whiskers mean translated dictation.
 - **Update** · Open **About PP** to see the version, release notes and update status. PP checks daily by default. Under **Settings → Updates**, choose hourly, daily or weekly, or turn off automatic checks to hide the frequency picker. Automatic downloads are off by default. When a download is verified, choose whether to install and restart or wait. A deferred download is cleared when you quit. PP reuses the installed model when its checksum matches the update. Older versions through 0.1.1 still need a full download to get this updater. For a manual install, always use the DMG. In-app updates replace PP at its installed path. When the signing identity changes, macOS may ask you to grant access again.
 - **Start with your Mac** · Turn on **Settings → General → Open at Login**. Approve PP in Login Items if prompted. This refers to signing in to your Mac. There is no PP account.
 - **Uninstall** · Choose **Settings → General → Uninstall PP → Move to Trash and Clear Settings**. This removes the running copy and its model, clears preferences, disables launch at login and restores PP’s keyboard mapping. Other copies remain on disk.
+
+## Model updates and word notes
+
+Use **About PP → Model** to download a translation model update when one is available. PP checks for models on the app update schedule and downloads one when you ask. PP verifies the signed update information and the downloaded file before using the model for your next translation. If the download or verification fails, PP uses the previous model or the bundled one. The bundled model works offline. Uninstalling PP from Settings also removes downloaded models and dictionaries.
+
+PP looks up a word in its source language. English entries come from Open English Wordnet 2026. Entries for other languages come from the English edition of Wiktionary via Kaikki and Wiktextract. PP’s local model translates the meanings it finds into your chosen target language. These translations can be imprecise. PP checks other installed dictionaries if necessary and skips the note when it finds no match.
+
+PP includes dictionaries for Chinese, English, Spanish, French, Portuguese, Russian, Japanese and Korean. You can download or remove additional dictionaries in **Settings**. Installed dictionaries work offline and independently of the macOS dictionary. Coverage varies by language and script.
+
+In supported apps, you can still trigger a lookup from macOS **Look Up**. If you only see the system dictionary, try **Translate Selected Text**.
 
 ## What stays on your Mac
 

@@ -12,13 +12,52 @@ pub(super) struct Job {
     pub text: String,
     pub language: &'static str,
     pub context: bool,
-    pub definition: String,
+    pub source: String,
+    pub notes: Option<Notes>,
+}
+
+// Yield to other cards after each short group, even for very long entries.
+pub(super) struct Notes {
+    pub output: Option<String>,
+    pub translated: String,
+    pending: VecDeque<String>,
+    offset: usize,
+}
+
+impl Notes {
+    pub fn new(entry: String, output: Option<String>) -> Self {
+        Self {
+            output,
+            translated: String::new(),
+            pending: entry.lines().map(str::to_owned).collect(),
+            offset: 0,
+        }
+    }
+    pub fn next_batch(&mut self) -> (String, usize) {
+        let start = self.offset;
+        let count = self.pending.len().min(4);
+        self.offset += count;
+        (
+            self.pending.drain(..count).collect::<Vec<_>>().join("\n"),
+            start,
+        )
+    }
+    pub fn append(&mut self, section: &str) {
+        if !self.translated.is_empty() {
+            self.translated.push('\n');
+        }
+        self.translated.push_str(section);
+    }
+    pub fn has_more(&self) -> bool {
+        !self.pending.is_empty()
+    }
 }
 
 #[derive(Default)]
 pub(super) struct Queue {
     sequence: u64,
     pending: VecDeque<Job>,
+    definitions: VecDeque<Job>,
     running: Option<(u64, Arc<AtomicBool>)>,
 }
 
@@ -28,7 +67,7 @@ impl Queue {
         text: String,
         language: &'static str,
         context: bool,
-        definition: String,
+        source: String,
     ) -> u64 {
         self.sequence += 1;
         self.pending.push_back(Job {
@@ -36,19 +75,34 @@ impl Queue {
             text,
             language,
             context,
-            definition,
+            source,
+            notes: None,
         });
         self.sequence
+    }
+
+    pub fn notes(&mut self, mut job: Job, notes: Notes) {
+        job.notes = Some(notes);
+        self.definitions.push_back(job);
     }
 
     pub fn start(&mut self) -> Option<(Job, Arc<AtomicBool>)> {
         if self.running.is_some() {
             return None;
         }
-        let job = self.pending.pop_front()?;
+        let job = self
+            .pending
+            .pop_front()
+            .or_else(|| self.definitions.pop_front())?;
         let cancelled = Arc::new(AtomicBool::new(false));
         self.running = Some((job.id, cancelled.clone()));
         Some((job, cancelled))
+    }
+
+    pub fn accepts(&self, id: u64) -> bool {
+        self.running
+            .as_ref()
+            .is_some_and(|(active, flag)| *active == id && !flag.load(Ordering::Relaxed))
     }
 
     pub fn complete(&mut self, id: u64) -> bool {
@@ -66,6 +120,7 @@ impl Queue {
 
     pub fn dismiss(&mut self, id: u64) {
         self.pending.retain(|job| job.id != id);
+        self.definitions.retain(|job| job.id != id);
         if let Some((active, flag)) = &self.running
             && *active == id
         {
@@ -75,6 +130,7 @@ impl Queue {
 
     pub fn clear(&mut self) {
         self.pending.clear();
+        self.definitions.clear();
         if let Some((_, flag)) = &self.running {
             flag.store(true, Ordering::Relaxed);
         }
@@ -107,4 +163,31 @@ mod tests {
         assert!(!queue.complete(id));
         assert!(queue.start().is_none());
     }
+}
+
+#[cfg(test)]
+#[test]
+fn dismissed_cards_reject_late_translated_definitions() {
+    let mut queue = Queue::default();
+    let id = queue.push("apple".into(), "Chinese", true, "en".into());
+    let _ = queue.start().unwrap();
+    assert!(queue.accepts(id));
+    queue.dismiss(id);
+    assert!(!queue.accepts(id));
+    assert!(!queue.complete(id));
+}
+
+#[cfg(test)]
+#[test]
+fn primary_translations_precede_the_next_batch_of_a_pinned_dictionary_entry() {
+    let mut queue = Queue::default();
+    let first = queue.push("run".into(), "Chinese", true, "en".into());
+    let (job, _) = queue.start().unwrap();
+    assert!(queue.complete(first));
+    queue.notes(job, Notes::new("v. move quickly".into(), Some("跑".into())));
+    let second = queue.push("apple".into(), "Chinese", true, "en".into());
+    assert_eq!(queue.start().unwrap().0.id, second);
+    queue.dismiss(first);
+    assert!(queue.complete(second));
+    assert!(queue.start().is_none());
 }

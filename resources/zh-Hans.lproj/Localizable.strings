@@ -61,3 +61,21 @@
 "Translating…" = "翻译中…";
 "Translate Dictation" = "翻译后输入";
 "Finishing dictation…" = "正在整理听写内容…";
+
+"Model" = "模型";
+"Download" = "下载";
+"Retry" = "重试";
+"Resources updated" = "资源已更新";
+"Resources up to date" = "资源已是最新版本";
+"Resource update failed. Try again." = "资源更新失败，请重试。";
+"Update available · %@" = "有可用更新 · %@";
+
+"Dictionaries" = "词典";
+"Built In" = "内置";
+"Installed" = "已安装";
+"Downloading…" = "正在下载…";
+"Remove" = "移除";
+"Download failed" = "下载失败";
+"Dictionaries show word meanings offline." = "词典可离线查询单词释义。";
+"Search dictionaries" = "搜索词典";
+"No dictionaries found" = "没有找到匹配的词典";

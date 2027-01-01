@@ -1,3 +1,4 @@
 "%@ (unavailable)" = "%@（無法使用）";
 "Press a key with ⌃, ⌥ or ⌘. F5 is reserved for dictation." = "按住 ⌃、⌥ 或 ⌘，再按一個鍵。F5 保留給聽寫使用。";
 "Shortcut unavailable. Try another." = "無法使用這組快速鍵，請換一組。";
+"Insert and End Dictation" = "插入文字並結束聽寫";

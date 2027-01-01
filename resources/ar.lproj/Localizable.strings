@@ -61,3 +61,21 @@
 "Translating…" = "جارٍ الترجمة…";
 "Translate Dictation" = "ترجمة الإملاء";
 "Finishing dictation…" = "جارٍ إنهاء الإملاء…";
+
+"Model" = "النموذج";
+"Download" = "تنزيل";
+"Retry" = "إعادة المحاولة";
+"Resources updated" = "تم تحديث الموارد";
+"Resources up to date" = "الموارد محدّثة";
+"Resource update failed. Try again." = "تعذّر تحديث الموارد. حاول مجددًا.";
+"Update available · %@" = "يتوفر تحديث · %@";
+
+"Dictionaries" = "القواميس";
+"Built In" = "مضمّن";
+"Installed" = "مثبّت";
+"Downloading…" = "جارٍ التنزيل…";
+"Remove" = "إزالة";
+"Download failed" = "تعذّر التنزيل";
+"Dictionaries show word meanings offline." = "يمكنك البحث عن معاني الكلمات دون اتصال بالإنترنت.";
+"Search dictionaries" = "البحث في القواميس";
+"No dictionaries found" = "لم يُعثر على قواميس مطابقة";

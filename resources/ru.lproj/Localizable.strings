@@ -61,3 +61,21 @@
 "Translating…" = "Идёт перевод…";
 "Translate Dictation" = "Переводить диктовку";
 "Finishing dictation…" = "Завершение диктовки…";
+
+"Model" = "Модель";
+"Download" = "Скачать";
+"Retry" = "Повторить";
+"Resources updated" = "Ресурсы обновлены";
+"Resources up to date" = "Ресурсы уже актуальны";
+"Resource update failed. Try again." = "Не удалось обновить ресурсы. Попробуйте ещё раз.";
+"Update available · %@" = "Доступно обновление · %@";
+
+"Dictionaries" = "Словари";
+"Built In" = "Встроен";
+"Installed" = "Установлен";
+"Downloading…" = "Загрузка…";
+"Remove" = "Удалить";
+"Download failed" = "Не удалось скачать";
+"Dictionaries show word meanings offline." = "Значения слов можно смотреть без интернета.";
+"Search dictionaries" = "Поиск словарей";
+"No dictionaries found" = "Словари не найдены";

@@ -2,6 +2,23 @@
 
 **English** · [简体中文](docs/i18n/zh-Hans/CHANGELOG.md) · [繁體中文](docs/i18n/zh-Hant/CHANGELOG.md) · [Español](docs/i18n/es/CHANGELOG.md) · [Français](docs/i18n/fr/CHANGELOG.md) · [Português](docs/i18n/pt/CHANGELOG.md) · [Deutsch](docs/i18n/de/CHANGELOG.md) · [Русский](docs/i18n/ru/CHANGELOG.md) · [العربية](docs/i18n/ar/CHANGELOG.md) · [فارسی](docs/i18n/fa/CHANGELOG.md) · [Bahasa](docs/i18n/id/CHANGELOG.md) · [日本語](docs/i18n/ja/CHANGELOG.md) · [한국어](docs/i18n/ko/CHANGELOG.md)
 
+## 0.1.4
+
+### ✨ New features
+
+- **Look up words offline.** PP includes eight dictionaries. Add or remove more in **Settings → Dictionaries**. PP translates the meanings it finds into your chosen language on your Mac.
+- **See dictation as you speak.** A floating panel shows the transcript and, in translation mode, a translation preview. Set the optional **Insert and End Dictation** shortcut in Settings.
+- **Update the translation model separately.** When a model update is available, open **About PP → Model** to download it. PP verifies the signed update information and the downloaded file, then uses the model for the next translation.
+
+### 🛠 Improvements
+
+- About PP shows the download size alongside the available app version.
+- Uninstalling PP from Settings also removes downloaded models and dictionaries.
+
+### 🩹 Bug fixes
+
+- Translated dictation uses the final transcript when you finish, even if the preview is still catching up.
+
 ## 0.1.3
 
 ### ✨ New features

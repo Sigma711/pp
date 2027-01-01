@@ -4,6 +4,7 @@ const SWIFT_SOURCES: &[&str] = &[
     "macos/About.swift",
     "macos/Audio.swift",
     "macos/Desktop.swift",
+    "macos/DictationPanel.swift",
     "macos/I18n.swift",
     "macos/Panel.swift",
     "macos/System.swift",

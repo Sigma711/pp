@@ -120,7 +120,7 @@ fn uninstall_verifies_identity_and_cleans_only_after_trash() {
     system.status.set(LoginStatus::Enabled);
     system.id = "test.other.app";
     assert_eq!(
-        uninstall_app(&system, || panic!("unexpected restore")),
+        uninstall_app(&system, &temp.0, || panic!("unexpected restore")),
         Err(BUNDLE_ERROR)
     );
     assert!(system.events.borrow().is_empty());
@@ -128,28 +128,36 @@ fn uninstall_verifies_identity_and_cleans_only_after_trash() {
     system.id = BUNDLE_ID;
     system.change_takes_effect.set(false);
     assert_eq!(
-        uninstall_app(&system, || panic!("unexpected restore")),
+        uninstall_app(&system, &temp.0, || panic!("unexpected restore")),
         Err(LOGIN_ERROR)
     );
     system.change_takes_effect.set(true);
     assert_eq!(
-        uninstall_app(&system, || Err("restore failed")),
+        uninstall_app(&system, &temp.0, || Err("restore failed")),
         Err("restore failed")
     );
     assert_eq!(*system.events.borrow(), ["unregister", "unregister"]);
 
+    let models = temp.0.join("pp-model-v1");
+    fs::create_dir(&models).unwrap();
+    fs::write(models.join("model.gguf"), b"test").unwrap();
+    let other = temp.0.join("unrelated");
+    fs::write(&other, b"keep").unwrap();
     system.trash_succeeds.set(false);
     let restore = || {
         system.events.borrow_mut().push("restore");
         Ok(())
     };
-    assert_eq!(uninstall_app(&system, restore), Err(TRASH_ERROR));
+    assert_eq!(uninstall_app(&system, &temp.0, restore), Err(TRASH_ERROR));
     assert_eq!(
         *system.events.borrow(),
         ["unregister", "unregister", "restore", "trash"]
     );
+    assert!(models.exists());
     system.trash_succeeds.set(true);
-    assert_eq!(uninstall_app(&system, restore), Ok(()));
+    assert_eq!(uninstall_app(&system, &temp.0, restore), Ok(()));
+    assert!(!models.exists());
+    assert!(other.exists());
     assert_eq!(
         *system.events.borrow(),
         [

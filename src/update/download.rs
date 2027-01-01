@@ -99,6 +99,10 @@ pub(super) fn model_digest(app: &Path) -> Option<String> {
     if !path.symlink_metadata().ok()?.is_file() || path.canonicalize().ok()? != path {
         return None;
     }
+    digest(&path)
+}
+
+pub(super) fn digest(path: &Path) -> Option<String> {
     let output = Command::new("/usr/bin/openssl")
         .env_clear()
         .args(["dgst", "-sha256", "-binary"])
@@ -120,6 +124,15 @@ pub(super) fn model_digest(app: &Path) -> Option<String> {
 /// Reports 0–99 while downloading and 100 while verifying the archive.
 #[allow(clippy::result_unit_err)]
 pub fn fetch(release: &Release, progress: impl FnMut(u8) -> bool) -> Result<Archive, ()> {
+    fetch_asset(&release.url, release.size, &release.sha256, progress)
+}
+
+pub(super) fn fetch_asset(
+    url: &str,
+    size: u64,
+    sha256: &str,
+    progress: impl FnMut(u8) -> bool,
+) -> Result<Archive, ()> {
     let mut download = curl();
     download
         .args([
@@ -134,14 +147,14 @@ pub fn fetch(release: &Release, progress: impl FnMut(u8) -> bool) -> Result<Arch
             "--speed-time",
             "30",
             "--max-filesize",
-            &release.size.to_string(),
+            &size.to_string(),
             "--",
         ])
-        .arg(&release.url);
-    fetch_archive(release, progress, download)
+        .arg(url);
+    fetch_archive(size, sha256, progress, download)
 }
 
-fn curl() -> Command {
+pub(super) fn curl() -> Command {
     let mut command = Command::new("/usr/bin/curl");
     command
         .env_clear()
@@ -162,12 +175,13 @@ fn curl() -> Command {
     command
 }
 
-fn fetch_archive(
-    release: &Release,
+pub(super) fn fetch_archive(
+    size: u64,
+    sha256: &str,
     mut progress: impl FnMut(u8) -> bool,
     mut download: Command,
 ) -> Result<Archive, ()> {
-    if !(1..=DOWNLOAD_MAX).contains(&release.size) || !progress(0) {
+    if !(1..=DOWNLOAD_MAX).contains(&size) || !progress(0) {
         return Err(());
     }
 
@@ -187,19 +201,19 @@ fn fetch_archive(
             .map_err(|_| ())?,
     );
     child.wait(DOWNLOAD_TIMEOUT, || {
-        let size = written()?;
-        if size > release.size {
+        let received = written()?;
+        if received > size {
             return Err(());
         }
-        let percent = (size * 100 / release.size).min(99) as u8;
+        let percent = (received * 100 / size).min(99) as u8;
         progress(percent).then_some(()).ok_or(())
     })?;
-    if written()? != release.size || !progress(100) {
+    if written()? != size || !progress(100) {
         return Err(());
     }
 
     file.rewind().map_err(|_| ())?;
-    verify(&file, &release.sha256, &mut progress)?;
+    verify(&file, sha256, &mut progress)?;
     quarantine(&file)?;
     Ok(archive)
 }
@@ -317,7 +331,8 @@ mod tests {
     fn download_is_verified_quarantined_private_and_removed_when_dropped() {
         let mut reported = Vec::new();
         let archive = fetch_archive(
-            &archive(3, ABC_SHA256),
+            3,
+            ABC_SHA256,
             |percent| {
                 reported.push(percent);
                 true
@@ -365,7 +380,9 @@ mod tests {
             (archive(2, ABC_SHA256), "printf abc"),
             (archive(3, ABC_SHA256), "printf abc; exit 1"),
         ] {
-            assert!(fetch_archive(&release, |_| true, output(script)).is_err());
+            assert!(
+                fetch_archive(release.size, &release.sha256, |_| true, output(script)).is_err()
+            );
         }
     }
 
@@ -374,7 +391,8 @@ mod tests {
         let mut calls = 0;
         let began = Instant::now();
         let result = fetch_archive(
-            &archive(3, ABC_SHA256),
+            3,
+            ABC_SHA256,
             |_| {
                 calls += 1;
                 calls < 2
@@ -386,7 +404,8 @@ mod tests {
         assert!(began.elapsed() < Duration::from_secs(3));
 
         let result = fetch_archive(
-            &archive(3, ABC_SHA256),
+            3,
+            ABC_SHA256,
             |progress| progress < 100,
             output("printf abc"),
         );

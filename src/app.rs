@@ -1,5 +1,6 @@
 //! Main-thread controller. Only owned text and a request ID cross the worker boundary.
 mod cards;
+mod dictation;
 use crate::{
     access::{self, Capture, Target},
     engine, lifecycle, menu,
@@ -9,6 +10,7 @@ use crate::{
 use std::cell::RefCell;
 
 struct Dictation {
+    live: dictation::Live,
     target: Option<Target>,
     locale: String,
     destination: Option<(&'static str, &'static str)>,
@@ -79,6 +81,7 @@ pub fn handle(command: &str) {
         return;
     }
     match command {
+        command if command.starts_with("dictionary.") => update::dictionaries::handle(command),
         command if command.starts_with("update.") => update::handle(command),
         "launch" => {
             restore();
@@ -90,6 +93,7 @@ pub fn handle(command: &str) {
             let unsent = STATE.with_borrow(|s| s.unsent.is_some());
             menu::render(busy(), unsent);
         }
+        "dictation.finish" => voice::stop(),
         "close" => close(),
         "closeAll" => close_cards(),
         "preferences" => menu::show_preferences(busy(), connect(), "show"),
@@ -233,6 +237,7 @@ fn close() {
         s.dictation.take().is_some()
     });
     if recording {
+        call("hideDictation", "", "");
         voice::cancel();
         access::set_lookup_enabled(true)
     }
@@ -246,6 +251,7 @@ fn show(id: u64, title: String, original: &str, body: &str, note: &str, loading:
 }
 
 fn translate_text(
+    preview: bool,
     text: String,
     lang: &'static str,
     done: impl FnOnce(String, Option<String>) + Send + 'static,
@@ -253,7 +259,12 @@ fn translate_text(
     let id = STATE.with_borrow(|s| s.request);
     let context = !enabled("independentChunks");
     std::thread::spawn(move || {
-        let result = translate::run(id, &engine(), &text, lang, context);
+        let run = if preview {
+            translate::preview
+        } else {
+            translate::run
+        };
+        let result = run(id, &engine(), &text, lang, context);
         on_main(move || {
             if STATE.with_borrow(|s| s.request == id) {
                 done(text, result)
@@ -266,58 +277,87 @@ fn search(text: String) {
     if busy() {
         return;
     }
-    let target = crate::routes::fixed().unwrap_or_else(|| {
-        let sample: String = text.chars().take(1024).collect();
-        crate::routes::destination(&call("detect", &sample, ""))
-    });
-    let definition = if text.encode_utf16().take(65).count() < 65 {
-        call("dictionary", &text, "")
-    } else {
-        String::new()
-    };
+    let sample: String = text.chars().take(1024).collect();
+    let source = call("detect", &sample, "");
+    let target = crate::routes::destination(&source);
     let context = !enabled("independentChunks");
-    let id = STATE.with_borrow_mut(|s| {
-        s.cards
-            .push(text.clone(), target.1, context, definition.clone())
-    });
-    show(id, menu::label(target), &text, "", &definition, true);
+    let id = STATE.with_borrow_mut(|s| s.cards.push(text.clone(), target.1, context, source));
+    show(id, menu::label(target), &text, "", "", true);
     start_card();
 }
 
 fn start_card() {
-    let Some((job, cancelled)) = STATE.with_borrow_mut(|s| s.cards.start()) else {
+    let Some((mut job, cancelled)) = STATE.with_borrow_mut(|s| s.cards.start()) else {
         return;
     };
     std::thread::spawn(move || {
-        let result = translate::run_until(&engine(), &job.text, job.language, job.context, || {
-            cancelled.load(std::sync::atomic::Ordering::Relaxed)
-        });
-        on_main(move || {
-            if STATE.with_borrow_mut(|s| s.cards.complete(job.id)) {
-                match result {
-                    Some(output) => show(
-                        job.id,
-                        t("Translation"),
-                        &job.text,
-                        &output,
-                        &job.definition,
-                        false,
-                    ),
-                    None => {
-                        if job.definition.is_empty() {
-                            call("dismissCard", &job.id.to_string(), "");
-                        } else {
-                            show(
-                                job.id,
-                                t("Dictionary"),
-                                &job.text,
-                                "",
-                                &job.definition,
-                                false,
-                            );
+        let root = engine();
+        let stale = || cancelled.load(std::sync::atomic::Ordering::Relaxed);
+        let id = job.id;
+        if let Some(mut notes) = job.notes.take() {
+            let (batch, offset) = notes.next_batch();
+            let section =
+                translate::gloss::localize_from(&root, &batch, job.language, offset, stale);
+            on_main(move || {
+                if STATE.with_borrow_mut(|s| s.cards.complete(id)) {
+                    if let Some(section) = section {
+                        notes.append(&section);
+                        show(
+                            id,
+                            t(if notes.output.is_some() {
+                                "Translation"
+                            } else {
+                                "Dictionary"
+                            }),
+                            &job.text,
+                            notes.output.as_deref().unwrap_or_default(),
+                            &notes.translated,
+                            false,
+                        );
+                        if notes.has_more() {
+                            STATE.with_borrow_mut(|s| s.cards.notes(job, notes));
                         }
-                        report(t("Local translation failed. Try a shorter selection."));
+                    } else if notes.output.is_none() && notes.translated.is_empty() {
+                        call("dismissCard", &id.to_string(), "");
                     }
+                }
+                start_card();
+            });
+            return;
+        }
+
+        let definition = translate::gloss::for_source(&root, &job.text, &job.source);
+        if job.language == "English"
+            && let Some(entry) = definition.clone()
+        {
+            let original = job.text.clone();
+            on_main(move || {
+                if STATE.with_borrow(|s| s.cards.accepts(id)) {
+                    show(id, t("Translation"), &original, "", &entry, true);
+                }
+            });
+        }
+        let result = translate::run_until(&root, &job.text, job.language, job.context, stale);
+        on_main(move || {
+            if STATE.with_borrow_mut(|s| s.cards.complete(id)) {
+                let direct = definition
+                    .as_deref()
+                    .filter(|_| job.language == "English")
+                    .unwrap_or_default();
+                if let Some(output) = &result {
+                    show(id, t("Translation"), &job.text, output, direct, false);
+                } else {
+                    if !direct.is_empty() {
+                        show(id, t("Dictionary"), &job.text, "", direct, false);
+                    } else if definition.is_none() {
+                        call("dismissCard", &id.to_string(), "");
+                    }
+                    report(t("Local translation failed. Try a shorter selection."));
+                }
+                if job.language != "English"
+                    && let Some(entry) = definition
+                {
+                    STATE.with_borrow_mut(|s| s.cards.notes(job, cards::Notes::new(entry, result)));
                 }
             }
             start_card();
@@ -368,6 +408,7 @@ fn begin_dictation(capture: Capture) {
     let destination = enabled("translated").then(|| crate::routes::destination(&locale));
     STATE.with_borrow_mut(|s| {
         s.dictation = Some(Dictation {
+            live: dictation::Live::new(destination.is_some()),
             target,
             locale: locale.clone(),
             destination,
@@ -386,9 +427,86 @@ fn begin_dictation(capture: Capture) {
                 })
             })
         },
-        || status(&t("Listening · Press F5 to stop"), "recording"),
+        || {
+            status(&t("Listening · Press F5 to stop"), "recording");
+            render_dictation();
+        },
+        partial,
         recognized,
     );
+}
+
+fn render_dictation() {
+    let data = STATE.with_borrow(|state| {
+        let live = &state.dictation.as_ref()?.live;
+        Some(serde_json::json!({
+            "source": live.source(),
+            "translation": live.translation(),
+            "finishing": live.finishing()
+        }))
+    });
+    if let Some(data) = data {
+        call("dictation", &data.to_string(), "");
+    }
+}
+
+// Manual stops and the recording deadline share the same UI transition.
+pub(crate) fn dictation_finishing() {
+    if STATE.with_borrow_mut(|s| s.dictation.as_mut().is_some_and(|d| d.live.finish())) {
+        status(&t("Finishing dictation…"), "finishing");
+        render_dictation();
+    }
+}
+
+fn partial(text: String) {
+    let changed = STATE.with_borrow_mut(|s| {
+        let Some(d) = &mut s.dictation else {
+            return false;
+        };
+        if d.live.finishing() || d.live.source() == text {
+            return false;
+        }
+        d.live.revise(text);
+        true
+    });
+    if changed {
+        render_dictation();
+        schedule_preview();
+    }
+}
+
+fn schedule_preview() {
+    let token = STATE.with_borrow_mut(|state| {
+        state
+            .dictation
+            .as_mut()?
+            .live
+            .schedule()
+            .then_some(state.request)
+    });
+    let Some(token) = token else { return };
+    crate::platform::later(350, move || {
+        let work = STATE.with_borrow_mut(|s| {
+            if s.request != token {
+                return None;
+            }
+            let d = s.dictation.as_mut()?;
+            Some((d.live.begin_preview()?, d.destination?.1))
+        });
+        if let Some((text, language)) = work {
+            translate_text(true, text, language, |input, result| {
+                let changed = STATE.with_borrow_mut(|s| {
+                    s.dictation
+                        .as_mut()
+                        .is_some_and(|d| d.live.receive(input, result))
+                });
+                render_dictation();
+                if changed {
+                    schedule_preview();
+                }
+            });
+        }
+    });
 }
 
 fn recognized(result: Result<String, String>) {
@@ -406,11 +524,23 @@ fn recognized(result: Result<String, String>) {
         }
         (Ok(text), None) => insert(text),
         (Ok(text), Some(lang)) => {
+            // Final text wins even when a preview is waiting for the engine.
+            let ready = STATE.with_borrow_mut(|s| {
+                s.request = translate::next();
+                let live = &mut s.dictation.as_mut()?.live;
+                live.finish();
+                live.revise(text.clone());
+                live.exact_translation().map(str::to_owned)
+            });
+            if let Some(output) = ready {
+                return insert(output);
+            }
+            render_dictation();
             status(
                 &call("t", "Translating to %@…", &menu::label(lang)),
                 "character.bubble",
             );
-            translate_text(text, lang.1, |original, result| match result {
+            translate_text(false, text, lang.1, |original, result| match result {
                 Some(output) => insert(output),
                 None => recover(
                     original,
@@ -427,11 +557,11 @@ fn recover(text: String, key: &str) {
     report(t(key));
 }
 fn insert(text: String) {
-    let Some(session) = STATE.with_borrow_mut(|s| s.dictation.take()) else {
+    let Some(target) = STATE.with_borrow_mut(|s| s.dictation.as_mut().map(|d| d.target.take()))
+    else {
         return;
     };
-    access::set_lookup_enabled(true);
-    if session.target.is_some_and(|target| target.insert(&text)) {
+    if target.is_some_and(|target| target.insert(&text)) {
         close()
     } else {
         recover(text, "Text wasn’t inserted. Copy it from the PP menu.")

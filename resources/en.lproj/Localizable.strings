@@ -61,3 +61,21 @@
 "Translating…" = "Translating…";
 "Translate Dictation" = "Translate Dictation";
 "Finishing dictation…" = "Finishing dictation…";
+
+"Model" = "Model";
+"Download" = "Download";
+"Retry" = "Retry";
+"Resources updated" = "Resources updated";
+"Resources up to date" = "Resources up to date";
+"Resource update failed. Try again." = "Resource update failed. Try again.";
+"Update available · %@" = "Update available · %@";
+
+"Dictionaries" = "Dictionaries";
+"Built In" = "Built In";
+"Installed" = "Installed";
+"Downloading…" = "Downloading…";
+"Remove" = "Remove";
+"Download failed" = "Download failed";
+"Dictionaries show word meanings offline." = "Dictionaries show word meanings offline.";
+"Search dictionaries" = "Search dictionaries";
+"No dictionaries found" = "No dictionaries found";

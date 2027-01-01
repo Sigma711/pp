@@ -2,6 +2,23 @@
 
 [PP](README.md) · [English](../../../CHANGELOG.md)
 
+## 0.1.4
+
+### ✨ Novidades
+
+- **Consulte palavras offline.** O PP inclui oito dicionários. Adicione ou remova outros em **Ajustes → Dicionários**. O PP traduz no seu Mac os significados encontrados para o idioma que você escolher.
+- **Acompanhe o ditado enquanto fala.** Um painel flutuante mostra a transcrição e, no modo de tradução, uma prévia do texto traduzido. Configure o atalho opcional **Inserir texto e encerrar o ditado** nos Ajustes.
+- **Atualize o modelo de tradução separadamente.** Quando houver uma atualização do modelo, abra **Sobre o PP → Modelo** para baixá-la. O PP verifica a assinatura das informações da atualização e o arquivo baixado. Em seguida, usa o modelo na próxima tradução.
+
+### 🛠 Melhorias
+
+- A janela “Sobre o PP” mostra o tamanho do download ao lado da versão disponível do aplicativo.
+- Desinstalar o PP pelos Ajustes também apaga os modelos e dicionários baixados.
+
+### 🩹 Correções
+
+- Ao encerrar o ditado traduzido, o PP usa a transcrição final mesmo que a prévia ainda esteja sendo atualizada.
+
 ## 0.1.3
 
 ### ✨ Novidades

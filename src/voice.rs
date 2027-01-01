@@ -50,6 +50,7 @@ struct Session {
     id: u64,
     phase: Phase,
     started: fn(),
+    partial: fn(String),
     done: DictationDone,
 }
 
@@ -121,13 +122,21 @@ fn finish_authorization(result: Result<(), String>) {
     }
 }
 
-pub fn start(locale: &str, can_start: fn() -> bool, started: fn(), done: DictationDone) {
+/// Each partial transcript replaces the previous preview for the recording.
+pub fn start(
+    locale: &str,
+    can_start: fn() -> bool,
+    started: fn(),
+    partial: fn(String),
+    done: DictationDone,
+) {
     cancel();
     let id = NEXT.with(|next| next.replace(next.get().wrapping_add(1)));
     SESSION.set(Some(Session {
         id,
         phase: Phase::Starting,
         started,
+        partial,
         done,
     }));
     let locale = locale.to_owned();
@@ -187,12 +196,7 @@ pub fn stop() {
         Some((id, Phase::Starting)) => complete(id, Err(STOPPED_EARLY.into())),
         Some((id, Phase::Recording)) => {
             audio::finish();
-            #[cfg(not(test))]
-            crate::platform::call(
-                "status",
-                &crate::platform::t("Finishing dictation…"),
-                "finishing",
-            );
+            crate::app::dictation_finishing();
             later(FINALIZATION_LIMIT_MS, move || {
                 if is_in_phase(id, Phase::Finishing) {
                     complete(id, Err(TIMED_OUT.into()));
@@ -228,6 +232,16 @@ fn recognition_event(id: u64, transcript: Option<&str>, final_result: bool, fail
         complete(id, result);
     } else if failed {
         complete(id, Err(FAILED.into()));
+    } else if let Some(text) = transcript {
+        let partial = SESSION.with_borrow(|session| {
+            session
+                .as_ref()
+                .filter(|current| current.id == id && current.phase == Phase::Recording)
+                .map(|current| current.partial)
+        });
+        if let Some(partial) = partial {
+            partial(text.trim().into());
+        }
     }
 }
 
@@ -353,6 +367,7 @@ mod tests {
     #[derive(Debug, PartialEq, Eq)]
     enum Event {
         Started,
+        Partial(String),
         Done(Result<String, String>),
         RequestedMicrophone,
         RequestedSpeech,
@@ -431,6 +446,10 @@ mod tests {
         emit(Event::Started);
     }
 
+    fn partial(text: String) {
+        emit(Event::Partial(text));
+    }
+
     fn done(result: Result<String, String>) {
         emit(Event::Done(result));
     }
@@ -441,7 +460,7 @@ mod tests {
 
     #[test]
     fn changed_focus_before_microphone_start_cancels_without_capture() {
-        start("en-US", || false, started, done);
+        start("en-US", || false, started, partial, done);
         run_scheduled(0);
         assert_eq!(
             events(),
@@ -450,7 +469,7 @@ mod tests {
     }
 
     fn start_recording() -> u64 {
-        start("en-US", || true, started, done);
+        start("en-US", || true, started, partial, done);
         run_scheduled(0);
         match events().as_slice() {
             [Event::Captured(id), Event::Started] => *id,
@@ -485,7 +504,7 @@ mod tests {
     #[test]
     fn starting_without_permissions_never_prompts() {
         PERMISSIONS.set([PermissionStatus::Pending; 2]);
-        start("en-US", || true, started, done);
+        start("en-US", || true, started, partial, done);
         run_scheduled(0);
         assert_eq!(
             events(),
@@ -502,7 +521,7 @@ mod tests {
             (4, FAILED),
         ] {
             START_STATUS.set(status);
-            start("en-US", || true, started, done);
+            start("en-US", || true, started, partial, done);
             run_scheduled(0);
             assert_eq!(events(), [Event::Closed, Event::Done(Err(error.into()))]);
         }
@@ -510,7 +529,7 @@ mod tests {
 
     #[test]
     fn stop_before_recording_does_not_open_the_microphone() {
-        start("en-US", || true, started, done);
+        start("en-US", || true, started, partial, done);
         stop();
         run_scheduled(0);
         assert_eq!(
@@ -520,14 +539,26 @@ mod tests {
     }
 
     #[test]
-    fn stop_finishes_once_and_delivers_only_the_trimmed_final_transcript() {
+    fn partials_are_replacement_snapshots_until_stop_then_final_is_delivered_once() {
         let id = start_recording();
-        recognition_event(id, Some("partial"), false, false);
+        recognition_event(id, Some("  bonjour à tous"), false, false);
+        recognition_event(id, Some("bonjour"), false, false);
+        recognition_event(id, Some(""), false, false);
+        assert_eq!(
+            events(),
+            [
+                Event::Partial("bonjour à tous".into()),
+                Event::Partial("bonjour".into()),
+                Event::Partial(String::new()),
+            ]
+        );
         stop();
         stop();
+        recognition_event(id, Some("queued partial"), false, false);
         assert_eq!(events(), [Event::Stopped]);
 
         recognition_event(id, Some("  bonjour 🎙️\n"), true, true);
+        recognition_event(id, Some("duplicate final"), true, false);
         run_scheduled(FINALIZATION_LIMIT_MS);
         run_scheduled(RECORDING_LIMIT_MS);
         assert_eq!(
@@ -558,6 +589,7 @@ mod tests {
         assert_eq!(events(), [Event::Closed]);
 
         let current = start_recording();
+        recognition_event(old, Some("old partial"), false, false);
         recognition_event(old, Some("old"), true, false);
         run_scheduled(FINALIZATION_LIMIT_MS);
         run_scheduled(RECORDING_LIMIT_MS);

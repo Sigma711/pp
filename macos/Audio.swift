@@ -98,7 +98,7 @@ func ppMacAudioStart(
 
     let request = SFSpeechAudioBufferRecognitionRequest()
     request.requiresOnDeviceRecognition = true
-    request.shouldReportPartialResults = false
+    request.shouldReportPartialResults = true
     request.taskHint = .dictation
 
     // The native tap never calls Rust and cannot append after the request is detached.

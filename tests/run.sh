@@ -11,6 +11,8 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 plutil -lint Info.plist
 python3 scripts/check-docs.py
+python3 tests/test_pack_dictionaries.py
+python3 tests/test_dictionary_bundle.py
 ./scripts/release-notes.sh "v$(plutil -extract CFBundleShortVersionString raw Info.plist)" > "$scratch/notes.md"
 xcrun swiftc macos/I18n.swift macos/Shortcut.swift tests/shortcuts/main.swift -o "$scratch/shortcuts"
 "$scratch/shortcuts"

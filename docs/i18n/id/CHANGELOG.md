@@ -2,6 +2,23 @@
 
 [PP](README.md) · [English](../../../CHANGELOG.md)
 
+## 0.1.4
+
+### ✨ Fitur baru
+
+- **Cari arti kata tanpa internet.** PP menyertakan delapan kamus. Tambah atau hapus kamus lain di **Pengaturan → Kamus**. PP menerjemahkan makna yang ditemukan ke bahasa pilihan Anda langsung di Mac.
+- **Lihat hasil dikte sambil berbicara.** Panel mengambang menampilkan transkrip dan, dalam mode terjemahan, pratinjau terjemahannya. Atur pintasan opsional **Sisipkan teks dan akhiri dikte** di Pengaturan.
+- **Perbarui model terjemahan secara terpisah.** Jika pembaruan model tersedia, buka **Mengenai PP → Model** untuk mengunduhnya. PP memverifikasi tanda tangan informasi pembaruan dan berkas unduhan, lalu memakai model tersebut untuk terjemahan berikutnya.
+
+### 🛠 Penyempurnaan
+
+- Jendela Mengenai PP menampilkan ukuran unduhan di samping versi aplikasi yang tersedia.
+- Menghapus PP melalui Pengaturan juga menghapus model dan kamus yang telah diunduh.
+
+### 🩹 Perbaikan bug
+
+- Saat dikte terjemahan diakhiri, PP menggunakan transkrip akhir meski pratinjaunya masih diperbarui.
+
 ## 0.1.3
 
 ### ✨ Fitur baru

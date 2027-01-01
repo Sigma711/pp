@@ -21,4 +21,25 @@ precondition(bindings.event(2, down: true) == nil)
 bindings.clear(.selection)
 precondition(bindings.event(1, down: true) == nil)
 precondition(bindings.event(3, down: true)! == (.clipboard, true))
-print("Independent translation shortcuts passed")
+let finish = ShortcutAction(rawValue: "dictation.finish")!
+precondition(finish.storage == "dictationFinishShortcut")
+precondition(!finish.isActive(whileDictating: false))
+precondition(finish.isActive(whileDictating: true))
+let fourth = TranslationKey(key: UInt16(kVK_ANSI_G), flags: [.option], name: "g")!
+precondition(
+    !bindings.replace(.selection, with: fourth, reserved: [fourth]) { _ in
+        fatalError("A shortcut saved for dictation is reserved even while idle")
+    })
+precondition(
+    !bindings.replace(finish, with: third) { _ in
+        fatalError("A translation shortcut cannot also finish dictation")
+    })
+precondition(bindings.event(4, down: true) == nil)
+precondition(bindings.replace(finish, with: fourth) { $0 == 4 })
+precondition(bindings.event(4, down: true)! == (finish, true))
+precondition(bindings.event(4, down: true)! == (finish, false))
+bindings.clear(finish)
+precondition(bindings.event(4, down: false) == nil)
+precondition(bindings.replace(finish, with: fourth) { $0 == 5 })
+precondition(bindings.event(5, down: true)! == (finish, true))
+print("Translation and dictation shortcuts passed")

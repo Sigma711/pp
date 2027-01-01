@@ -25,7 +25,10 @@ private func settingsJSON(frequency: String, target: String = "", clipboardShort
     let info: [String: Any] = [
         "languages": languages, "routes": ["*": "zh", "zh": "en"], "shortcut": "⌥T",
         "target": target, "useContext": true, "clipboardShortcut": clipboardShortcut,
-        "voices": [["code": "zh-CN", "name": "Chinese"], ["code": "en-US", "name": "English"]],
+        "voices": ["zh-CN", "en-US"].map {
+            ["code": $0, "name": locale.localizedString(forIdentifier: $0) ?? $0]
+        },
+        "dictationFinishShortcut": "",
         "voice": "zh-CN", "dictationTarget": locale.localizedString(forIdentifier: "en") ?? "English",
         "translateDictation": true, "mapping": false, "accessibility": true,
         "connected": true, "audioAllowed": false, "canRemove": true,
@@ -48,10 +51,35 @@ private func captureSettings(in path: String) throws {
     appearance.apply()
     let folder = URL(fileURLWithPath: path, isDirectory: true)
     let suffix = appearance == .light ? "Light" : "Dark"
-    for (page, name) in [(PreferencesPage.translation, "Settings"), (.general, "General")] {
+    for (page, name) in [
+        (PreferencesPage.translation, "Settings"), (.general, "General"), (.dictation, "DictationSettings"),
+    ] {
         var window: NSWindow?
         Preferences(initialPage: page).update(
             settingsJSON(frequency: "daily"), mode: "show", present: { window = $0 }, send: { _ in })
+        guard let window, !window.isVisible, let png = snapshot(window) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        try png.write(to: folder.appendingPathComponent("\(name)-\(suffix).png"))
+    }
+}
+
+@MainActor
+private func captureDictation(in path: String) throws {
+    let suffix = AppAppearance.current == .light ? "Light" : "Dark"
+    let folder = URL(fileURLWithPath: path, isDirectory: true)
+    let source = "今天下午我会把更新说明整理好，发到项目群里。请大家周五之前看一下。"
+    let examples: [(String, String?)] = [
+        ("Dictation", nil),
+        (
+            "DictationTranslated",
+            "I’ll finish the release notes this afternoon and share them in the project channel. Please take a look by Friday."
+        ),
+    ]
+    for (name, translation) in examples {
+        var window: NSPanel?
+        let panel = DictationPanel(present: { window = $0 }, onFinish: {})
+        panel.show(source: source, translation: translation, finishing: false)
         guard let window, !window.isVisible, let png = snapshot(window) else {
             throw CocoaError(.fileWriteUnknown)
         }
@@ -217,6 +245,52 @@ private struct PanelTests {
         check(!first.isVisible && !second.isVisible, "offscreen panels became visible")
     }
 
+    private mutating func checkDictationPanel() {
+        var presented: NSPanel?
+        var submissions = 0
+        let dictation = DictationPanel(present: { presented = $0 }, onFinish: { submissions += 1 })
+        dictation.show(source: "The first words.", translation: nil, finishing: false)
+        guard let window = presented, let content = window.contentView else {
+            check(false, "dictation did not present a window")
+            return
+        }
+        content.layoutSubtreeIfNeeded()
+        check(window.styleMask.contains(.nonactivatingPanel), "dictation window activates its app")
+        check(!window.canBecomeKey && !window.canBecomeMain, "dictation window can take the input focus")
+        check(!window.hidesOnDeactivate, "dictation window dismisses on blur")
+        let buttons = descendants(in: content).compactMap { $0 as? NSButton }
+        guard buttons.count == 1, let finish = buttons.first else {
+            check(false, "dictation must have a single X button")
+            return
+        }
+        check(
+            finish.accessibilityLabel() == localizedText("Insert and End Dictation"),
+            "X does not explain what it does")
+        check(finish.acceptsFirstMouse(for: nil), "X does not accept a click while PP is inactive")
+        let before = window.frame
+        let longSource = String(repeating: "There is more to say about this update. ", count: 200)
+        let longTranslation = String(repeating: "这次更新还有更多内容。", count: 200)
+        dictation.show(source: longSource, translation: longTranslation, finishing: false)
+        check(presented === window, "live updates must keep the dictation window")
+        check(window.frame.height > before.height, "the long transcript has no room to read")
+        check(window.frame.height <= 460, "long dictation must scroll within a bounded window")
+        check(window.frame.maxY == before.maxY, "live updates moved the top edge of the window")
+        dictation.show(source: "The first words.", translation: "", finishing: true)
+        content.layoutSubtreeIfNeeded()
+        check(!finish.isEnabled, "finishing dictation can be submitted again")
+        dictation.show(source: "The first words.", translation: nil, finishing: false)
+        content.layoutSubtreeIfNeeded()
+        finish.performClick(nil)
+        finish.performClick(nil)
+        check(submissions == 1, "dictation X must request insertion once")
+        dictation.hide()
+        check(window.contentView == nil, "closed dictation kept the transcript loaded")
+    }
+
+    private func descendants(in view: NSView) -> [NSView] {
+        view.subviews.flatMap { [$0] + descendants(in: $0) }
+    }
+
     private mutating func checkUpdates() {
         let deck = CardDeck(present: { _ in }, dismissed: { _ in })
         let point = NSPoint(x: 400, y: 600)
@@ -285,7 +359,8 @@ private struct PanelTests {
             var window: NSWindow?
             let settings = Preferences(initialPage: page)
             settings.update(
-                settingsJSON(frequency: "daily"), mode: "show", present: { window = $0 }, send: send)
+                settingsJSON(frequency: "daily"), mode: "show", present: { window = $0 },
+                send: page == .dictionaries ? { _ in } : send)
             guard let window, let png = snapshot(window) else {
                 check(false, "Settings did not render \(page)")
                 continue
@@ -334,14 +409,20 @@ private struct PanelTests {
         ]
         var images = Set<Data>()
         var firstAboutWindow: NSWindow?
-        for (phase, status, canInstall) in phases {
-            let info: [String: Any] = [
+        func aboutJSON(
+            phase: String, status: String, canInstall: Bool, packs: [[String: String]]? = nil
+        ) -> String {
+            var info: [String: Any] = [
                 "version": "0.1.2", "phase": phase,
                 "status": status,
                 "notesVersion": "0.1.3", "notes": "### New features\n- Translation rules\n- Appearance",
                 "canInstall": canInstall, "error": phase == "idle", "percent": 42, "last": 1_798_000_000,
             ]
-            let json = String(decoding: try! JSONSerialization.data(withJSONObject: info), as: UTF8.self)
+            info["packs"] = packs
+            return String(decoding: try! JSONSerialization.data(withJSONObject: info), as: UTF8.self)
+        }
+        for (phase, status, canInstall) in phases {
+            let json = aboutJSON(phase: phase, status: status, canInstall: canInstall)
             about.update(json, mode: "show", present: aboutPresent, send: send)
             guard let window = aboutWindow, let png = snapshot(window) else {
                 check(false, "About did not render \(phase)")
@@ -357,6 +438,49 @@ private struct PanelTests {
             images.insert(png)
         }
         check(images.count == phases.count, "About rendered different updater states identically")
+        if let window = aboutWindow {
+            let appStatus = localizedText("PP %@ Is Up to Date", "0.1.2")
+            let withoutPacks = aboutJSON(phase: "idle", status: appStatus, canInstall: true, packs: [])
+            about.update(withoutPacks, mode: "show", present: aboutPresent, send: send)
+            let withoutPacksImage = snapshot(window)
+            let heightWithoutPacks = window.contentView?.bounds.height ?? 0
+            let packStates = [
+                ("idle", localizedText("No checks yet")),
+                ("available", localizedText("Update available · %@", "20 MB")),
+                ("fetching", localizedText("Downloading · %@", "42%")),
+                ("checking", localizedText("Checking for Updates…")),
+                ("current", localizedText("Resources up to date")),
+                ("failed", localizedText("Resource update failed. Try again.")),
+                ("installed", localizedText("Resources updated")),
+            ]
+            var packImages = Set<Data>()
+            for (phase, status) in packStates {
+                let withPacks = aboutJSON(
+                    phase: "idle", status: appStatus, canInstall: true,
+                    packs: [["kind": "model", "phase": phase, "status": status]])
+                about.update(
+                    withPacks, mode: "",
+                    present: { _ in
+                        preconditionFailure("A background pack update presented About")
+                    }, send: send)
+                check(snapshot(window) == withoutPacksImage, "A background update changed hidden About")
+                about.update(withPacks, mode: "show", present: aboutPresent, send: send)
+                guard let png = snapshot(window) else {
+                    check(false, "About did not render the pack phase \(phase)")
+                    continue
+                }
+                packImages.insert(png)
+                check(aboutWindow === firstAboutWindow, "Pack state replaced the About window")
+                check(window.contentView?.bounds.width == 456, "Pack state changed About width")
+                check(
+                    (window.contentView?.bounds.height ?? 0) > heightWithoutPacks,
+                    "About omitted the model row during \(phase)")
+                check(!window.isVisible, "A pack phase made the About window visible")
+                about.update(withoutPacks, mode: "show", present: aboutPresent, send: send)
+                _ = snapshot(window)
+            }
+            check(packImages.count == packStates.count, "About rendered different pack states identically")
+        }
         check(
             !settingsWindow.isVisible && actions.isEmpty,
             "rendering Settings or About triggered a user action")
@@ -376,8 +500,43 @@ private struct PanelTests {
         check(NSApp.appearance == nil, "Follow System did not clear the appearance override")
     }
 
+    private mutating func checkDictionaries() {
+        let preferences = Preferences(initialPage: .dictionaries)
+        var settingsWindow: NSWindow?
+        var actions: [String] = []
+        preferences.update(
+            settingsJSON(frequency: "daily"), mode: "show",
+            present: { settingsWindow = $0 }, send: { actions.append($0) })
+        check(actions == ["dictionary.list"], "opening Dictionaries did not request the list once")
+        guard let window = settingsWindow else {
+            check(false, "Dictionaries did not open in Settings")
+            return
+        }
+        var images = Set<Data>()
+        for state in ["available", "downloading", "installed", "failed"] {
+            preferences.updateDictionaries(
+                """
+                [{"code":"zh","state":"bundled"},{"code":"fr","state":"\(state)"}]
+                """)
+            guard let image = snapshot(window) else {
+                check(false, "Dictionaries did not render \(state)")
+                continue
+            }
+            images.insert(image)
+        }
+        check(images.count == 4, "Dictionaries rendered different download states identically")
+        preferences.updateDictionaries(#"[{"code":"fr","state":"available"}]"#)
+        let unknownSize = snapshot(window)
+        preferences.updateDictionaries(#"[{"code":"fr","state":"available","size":14876321}]"#)
+        let knownSize = snapshot(window)
+        check(knownSize != nil && unknownSize != knownSize, "Dictionaries did not show the download size")
+        check(!window.isVisible, "dictionary updates opened Settings")
+        check(actions == ["dictionary.list"], "dictionary updates triggered another user action")
+    }
+
     mutating func run() {
         checkSettingsAndAbout()
+        checkDictionaries()
         let icons = [false, true].flatMap { translated in
             [false, true].map { NSImage.pipi(translated: translated, recording: $0) }
         }
@@ -387,6 +546,7 @@ private struct PanelTests {
         check(Set(icons.compactMap { $0.tiffRepresentation }).count == 4, "four distinct dictation states")
         checkUpdates()
         checkWindows()
+        checkDictationPanel()
         for appearance: NSAppearance.Name in [.aqua, .darkAqua] {
             panel.appearance = NSAppearance(named: appearance)
             let view = host(Report(text: "Local translation"))
@@ -404,11 +564,6 @@ private struct PanelTests {
             title: "Translation", original: "resilience", bodyText: "Recovery", note: "", close: {},
             width: 180, limit: 100, state: state)
         check(host(pinned).bounds.width <= 181, "pin controls exceed narrow card")
-        let entry = DictionaryLayout.format("word | noun ① (of people) 适应能力 shìyìng nénglì ② recovery")
-        check(
-            entry.contains("|\nnoun\n①") && entry.contains("\n②") && entry.contains("\n　适应能力 shìyìng nénglì"),
-            "flattened dictionary senses")
-        check(DictionaryLayout.format("plain") == "plain", "unstructured definition changed")
         let end = ScrollMetrics(height: 1200, offset: 900, viewport: 300)
         check(end.thumb >= 22 && end.top + end.thumb == 296, "thumb alignment")
         check(ScrollMetrics(height: 199, viewport: 200).range == 0, "short content indicator")
@@ -425,7 +580,9 @@ MainActor.assumeIsolated {
         NSApp.applicationIconImage = NSImage(contentsOf: icon)
     }
     if let screenshotFlag = CommandLine.arguments.firstIndex(of: "--screenshots") {
-        try! captureSettings(in: CommandLine.arguments[screenshotFlag + 1])
+        let path = CommandLine.arguments[screenshotFlag + 1]
+        try! captureSettings(in: path)
+        try! captureDictation(in: path)
         exit(0)
     }
     var tests = PanelTests()

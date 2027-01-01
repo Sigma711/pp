@@ -61,3 +61,21 @@
 "Translating…" = "翻訳中…";
 "Translate Dictation" = "音声入力を翻訳";
 "Finishing dictation…" = "音声入力を終了中…";
+
+"Model" = "モデル";
+"Download" = "ダウンロード";
+"Retry" = "再試行";
+"Resources updated" = "リソースを更新しました";
+"Resources up to date" = "リソースは最新です";
+"Resource update failed. Try again." = "リソースを更新できませんでした。もう一度お試しください。";
+"Update available · %@" = "アップデートあり · %@";
+
+"Dictionaries" = "辞書";
+"Built In" = "内蔵";
+"Installed" = "インストール済み";
+"Downloading…" = "ダウンロード中…";
+"Remove" = "削除";
+"Download failed" = "ダウンロードに失敗しました";
+"Dictionaries show word meanings offline." = "オフラインで単語の意味を調べられます。";
+"Search dictionaries" = "辞書を検索";
+"No dictionaries found" = "該当する辞書がありません";

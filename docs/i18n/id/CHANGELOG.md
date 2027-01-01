@@ -2,6 +2,22 @@
 
 [PP](README.md) · [English](../../../CHANGELOG.md)
 
+## 0.1.3
+
+### ✨ Fitur baru
+
+- Sebelum mengunduh pembaruan, PP memeriksa apakah aplikasi yang terpasang dapat ditemukan dan folder instalasinya dapat ditulisi.
+
+### 🛠 Penyempurnaan
+
+- Jika pembaruan gagal, PP menjelaskan apakah masalah terjadi saat mencari aplikasi, menyiapkan pemasangan, memverifikasi pembaruan, atau mengganti aplikasi. Pesan itu juga memberi tahu apa yang bisa Anda coba selanjutnya.
+
+### 🩹 Perbaikan bug
+
+- Saat macOS menjalankan PP dari lokasi sementara, PP memeriksa model terjemahan pada aplikasi yang terpasang. Jika modelnya sama dengan model pada versi baru, PP dapat menggunakan paket pembaruan yang lebih kecil.
+
+Saat memperbarui versi dengan tanda tangan ad hoc, macOS mungkin meminta Anda memberi izin kembali.
+
 ## 0.1.2
 
 ### ✨ Fitur baru

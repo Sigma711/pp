@@ -19,7 +19,7 @@ open dist/PP.app
 
 ## 打包与发布
 
-`make verify` 通过后，运行 `./package.sh`。在 `dist/release/` 中校验 `shasum -a 256 -c SHA256SUMS`。打包会校验签名并测试完整 ZIP 和复用本地模型的增量 ZIP。更新 `CHANGELOG.md`，用 `./scripts/release-notes.sh v0.1.2` 预览发布说明，替换为实际版本。在 `main` 手动运行发布工作流，填入实际标签和经 Apple 芯片真机验证的 `git rev-parse HEAD`（`verified_commit`）。工作流用该提交重新构建，并将相同文件发布到 GHCR 和 GitHub Releases。
+`make verify` 通过后，运行 `./package.sh`。在 `dist/release/` 中校验 `shasum -a 256 -c SHA256SUMS`。打包会校验签名并测试完整 ZIP 和复用本地模型的增量 ZIP。更新 `CHANGELOG.md`，用 `./scripts/release-notes.sh v0.1.3` 预览发布说明，替换为实际版本。在 `main` 手动运行发布工作流，填入实际标签和经 Apple 芯片真机验证的 `git rev-parse HEAD`（`verified_commit`）。工作流用该提交重新构建，并将相同文件发布到 GHCR 和 GitHub Releases。
 
 ## Developer ID 签名
 

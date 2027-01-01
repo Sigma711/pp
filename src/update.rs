@@ -259,20 +259,25 @@ fn start_download() {
     });
     thread::spawn(move || {
         let mut last = 0;
-        let result = download::fetch(&release, |value| {
-            if value != last {
-                last = value;
-                on_main(move || {
-                    STATE.with_borrow_mut(|s| {
-                        if let State::Fetching { percent, .. } = s {
-                            *percent = value;
-                        }
-                    });
-                    render("");
-                });
-            }
-            !cancel.load(Ordering::Acquire)
-        });
+        let result = install::target()
+            .map_err(|error| error.message())
+            .and_then(|_| {
+                download::fetch(&release, |value| {
+                    if value != last {
+                        last = value;
+                        on_main(move || {
+                            STATE.with_borrow_mut(|s| {
+                                if let State::Fetching { percent, .. } = s {
+                                    *percent = value;
+                                }
+                            });
+                            render("");
+                        });
+                    }
+                    !cancel.load(Ordering::Acquire)
+                })
+                .map_err(|_| "Download failed or could not be verified.")
+            });
         on_main(move || {
             if cancel.load(Ordering::Acquire) {
                 drop(result);
@@ -283,10 +288,7 @@ fn start_download() {
                         STATE.set(State::Ready(release, file));
                         render("show");
                     }
-                    Err(()) => set(State::Available(
-                        release,
-                        Some("Download failed or could not be verified."),
-                    )),
+                    Err(message) => set(State::Available(release, Some(message))),
                 }
             }
             crate::app::download_finished();
@@ -304,15 +306,14 @@ fn start_install() {
     crate::app::prepare_install();
     render("");
     thread::spawn(move || {
-        let result = install::install(archive.path(), &release.version, release.reuse_model).ok();
+        let result = install::install(archive.path(), &release.version, release.reuse_model);
         drop(archive);
-        on_main(move || {
-            if result.is_some() {
+        on_main(move || match result {
+            Ok(()) => {
                 call("exit", "", "");
-            } else {
-                set(State::Failed(
-                    "Could not install the update. Quit PP and update manually.",
-                ));
+            }
+            Err(error) => {
+                set(State::Failed(error.message()));
                 crate::app::connect();
             }
         });

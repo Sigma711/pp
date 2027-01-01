@@ -2,6 +2,22 @@
 
 [PP](README.md) · [English](../../../CHANGELOG.md)
 
+## 0.1.3
+
+### ✨ Neue Funktionen
+
+- Vor dem Download eines Updates prüft PP, ob es die installierte App findet und in ihren Ordner schreiben kann.
+
+### 🛠 Verbesserungen
+
+- Wenn ein Update fehlschlägt, meldet PP, ob es die App nicht finden, die Installation nicht vorbereiten, das Update nicht überprüfen oder die App nicht ersetzen konnte. Die Meldung sagt dir auch, was du als Nächstes versuchen kannst.
+
+### 🩹 Fehlerbehebungen
+
+- Wenn macOS PP von einem temporären Speicherort aus startet, prüft PP jetzt das Übersetzungsmodell der installierten App. Stimmt es mit dem Modell der neuen Version überein, kann PP das kleinere Update verwenden.
+
+Wenn du eine Version mit Ad-hoc-Signatur aktualisierst, kann macOS dich erneut um Berechtigungen bitten.
+
 ## 0.1.2
 
 ### ✨ Neue Funktionen

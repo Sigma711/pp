@@ -2,6 +2,22 @@
 
 **English** · [简体中文](docs/i18n/zh-Hans/CHANGELOG.md) · [繁體中文](docs/i18n/zh-Hant/CHANGELOG.md) · [Español](docs/i18n/es/CHANGELOG.md) · [Français](docs/i18n/fr/CHANGELOG.md) · [Português](docs/i18n/pt/CHANGELOG.md) · [Deutsch](docs/i18n/de/CHANGELOG.md) · [Русский](docs/i18n/ru/CHANGELOG.md) · [العربية](docs/i18n/ar/CHANGELOG.md) · [فارسی](docs/i18n/fa/CHANGELOG.md) · [Bahasa](docs/i18n/id/CHANGELOG.md) · [日本語](docs/i18n/ja/CHANGELOG.md) · [한국어](docs/i18n/ko/CHANGELOG.md)
 
+## 0.1.3
+
+### ✨ New features
+
+- PP checks that it can find the installed app and write to its folder before downloading an update.
+
+### 🛠 Improvements
+
+- Update errors now tell you whether PP couldn’t find the app, prepare the installation, verify the update, or replace the app, and what to try next.
+
+### 🩹 Bug fixes
+
+- When macOS runs PP from a temporary location, PP now checks the translation model in the installed app. If that model matches the release, PP can use the smaller update.
+
+If you update from an ad hoc signed build, macOS may ask you to grant permissions again.
+
 ## 0.1.2
 
 ### ✨ New features

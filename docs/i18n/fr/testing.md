@@ -19,7 +19,7 @@ open dist/PP.app
 
 ## Préparation et publication
 
-Après `make verify`, lancez `./package.sh`, puis `shasum -a 256 -c SHA256SUMS` dans `dist/release/`. La préparation vérifie la signature et teste la mise à jour depuis le ZIP complet et le ZIP différentiel, qui réutilise le modèle installé. Mettez à jour `CHANGELOG.md` et prévisualisez les notes avec `./scripts/release-notes.sh v0.1.2` en remplaçant la version par le tag prévu. Lancez le workflow manuellement sur `main`, avec le tag et le résultat de `git rev-parse HEAD` comme `verified_commit` après vérification de ce commit sur un Mac à puce Apple. Les mêmes fichiers sont publiés dans GHCR et GitHub Releases.
+Après `make verify`, lancez `./package.sh`, puis `shasum -a 256 -c SHA256SUMS` dans `dist/release/`. La préparation vérifie la signature et teste la mise à jour depuis le ZIP complet et le ZIP différentiel, qui réutilise le modèle installé. Mettez à jour `CHANGELOG.md` et prévisualisez les notes avec `./scripts/release-notes.sh v0.1.3` en remplaçant la version par le tag prévu. Lancez le workflow manuellement sur `main`, avec le tag et le résultat de `git rev-parse HEAD` comme `verified_commit` après vérification de ce commit sur un Mac à puce Apple. Les mêmes fichiers sont publiés dans GHCR et GitHub Releases.
 
 ## Signature Developer ID
 

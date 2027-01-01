@@ -320,20 +320,26 @@ private struct PanelTests {
         let phases: [(String, String, Bool)] = [
             ("unchecked", localizedText("No checks yet"), true),
             ("checking", localizedText("Checking for Updates…"), true),
-            ("available", localizedText("PP %@ is available", "0.1.2 · 1.35 GB"), true),
+            ("available", localizedText("PP %@ is available", "0.1.3 · 11.6 MB"), true),
             ("fetching", localizedText("Downloading · %@", "42%"), true),
-            ("ready", localizedText("PP %@ is ready to install", "0.1.2"), true),
-            ("ready", localizedText("PP %@ is ready to install", "0.1.2"), false),
+            ("ready", localizedText("PP %@ is ready to install", "0.1.3"), true),
+            ("ready", localizedText("PP %@ is ready to install", "0.1.3"), false),
             ("installing", localizedText("Installing Update…"), true),
+            (
+                "idle",
+                localizedText(
+                    "PP cannot create update files in the installation folder. Check write access and free space, then try again."
+                ), true
+            ),
         ]
         var images = Set<Data>()
         var firstAboutWindow: NSWindow?
         for (phase, status, canInstall) in phases {
             let info: [String: Any] = [
-                "version": "0.1.1", "phase": phase,
+                "version": "0.1.2", "phase": phase,
                 "status": status,
-                "notesVersion": "0.1.2", "notes": "### New features\n- Translation rules\n- Appearance",
-                "canInstall": canInstall, "error": false, "percent": 42, "last": 1_798_000_000,
+                "notesVersion": "0.1.3", "notes": "### New features\n- Translation rules\n- Appearance",
+                "canInstall": canInstall, "error": phase == "idle", "percent": 42, "last": 1_798_000_000,
             ]
             let json = String(decoding: try! JSONSerialization.data(withJSONObject: info), as: UTF8.self)
             about.update(json, mode: "show", present: aboutPresent, send: send)

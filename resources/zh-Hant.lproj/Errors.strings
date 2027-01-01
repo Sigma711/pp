@@ -23,4 +23,7 @@
 "On-device dictation failed. Try again." = "裝置端聽寫失敗，請再試一次。";
 "Could not check for updates. Try again later." = "無法檢查更新，請稍後再試。";
 "Download failed or could not be verified." = "下載失敗，或無法驗證下載檔案。";
-"Could not install the update. Quit PP and update manually." = "無法安裝更新，請結束 PP 後手動更新。";
+"PP could not locate the installed app. Open PP from Applications and try again." = "PP 找不到已安裝的 App。請從「應用程式」檔案夾開啟 PP，然後再試一次。";
+"PP cannot create update files in the installation folder. Check write access and free space, then try again." = "PP 無法在安裝檔案夾中建立更新檔案。請確認有寫入權限和足夠的磁碟空間，再試一次。";
+"Update verification failed. Download the update again." = "無法驗證更新。請重新下載更新。";
+"PP could not replace the installed app. Reopen PP and try again." = "PP 無法取代已安裝的 App。請重新開啟 PP，再試一次。";

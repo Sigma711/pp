@@ -23,4 +23,7 @@
 "On-device dictation failed. Try again." = "Dikte di perangkat gagal. Coba lagi.";
 "Could not check for updates. Try again later." = "Tidak dapat memeriksa pembaruan. Coba lagi nanti.";
 "Download failed or could not be verified." = "Unduhan gagal atau tidak dapat diverifikasi.";
-"Could not install the update. Quit PP and update manually." = "Pembaruan tidak dapat diinstal. Tutup PP dan perbarui secara manual.";
+"PP could not locate the installed app. Open PP from Applications and try again." = "PP tidak dapat menemukan app yang terinstal. Buka PP dari folder Aplikasi, lalu coba lagi.";
+"PP cannot create update files in the installation folder. Check write access and free space, then try again." = "PP tidak dapat membuat file pembaruan di folder instalasi. Periksa izin tulis dan ruang penyimpanan yang tersedia, lalu coba lagi.";
+"Update verification failed. Download the update again." = "Pembaruan tidak dapat diverifikasi. Unduh kembali pembaruan.";
+"PP could not replace the installed app. Reopen PP and try again." = "PP tidak dapat mengganti app yang terinstal. Buka kembali PP, lalu coba lagi.";

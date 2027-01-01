@@ -19,7 +19,7 @@ open dist/PP.app
 
 ## Paket und Veröffentlichung
 
-Führe nach `make verify` zuerst `./package.sh` und dann in `dist/release/` den Befehl `shasum -a 256 -c SHA256SUMS` aus. Die Paketierung prüft die Signatur und testet Updates über das vollständige ZIP sowie das Delta-ZIP, das das vorhandene Modell weiterverwendet. Aktualisiere `CHANGELOG.md` und kontrolliere die Release-Notizen mit `./scripts/release-notes.sh v0.1.2` und dem tatsächlichen Tag. Starte den Workflow manuell auf `main`. Trage den Tag und den auf einem Mac mit Apple-Chip geprüften Stand aus `git rev-parse HEAD` als `verified_commit` ein. Der Workflow veröffentlicht dieselben Dateien in GHCR und GitHub Releases.
+Führe nach `make verify` zuerst `./package.sh` und dann in `dist/release/` den Befehl `shasum -a 256 -c SHA256SUMS` aus. Die Paketierung prüft die Signatur und testet Updates über das vollständige ZIP sowie das Delta-ZIP, das das vorhandene Modell weiterverwendet. Aktualisiere `CHANGELOG.md` und kontrolliere die Release-Notizen mit `./scripts/release-notes.sh v0.1.3` und dem tatsächlichen Tag. Starte den Workflow manuell auf `main`. Trage den Tag und den auf einem Mac mit Apple-Chip geprüften Stand aus `git rev-parse HEAD` als `verified_commit` ein. Der Workflow veröffentlicht dieselben Dateien in GHCR und GitHub Releases.
 
 ## Developer-ID-Signatur
 

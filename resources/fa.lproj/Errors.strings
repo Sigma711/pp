@@ -23,4 +23,7 @@
 "On-device dictation failed. Try again." = "دیکته روی دستگاه ناموفق بود. دوباره تلاش کنید.";
 "Could not check for updates. Try again later." = "بررسی به‌روزرسانی‌ها ممکن نشد. بعداً دوباره تلاش کنید.";
 "Download failed or could not be verified." = "دریافت یا تأیید فایل ناموفق بود.";
-"Could not install the update. Quit PP and update manually." = "نصب به‌روزرسانی ممکن نشد. از PP خارج شوید و آن را دستی به‌روز کنید.";
+"PP could not locate the installed app. Open PP from Applications and try again." = "PP نتوانست برنامهٔ نصب‌شده را پیدا کند. PP را از پوشهٔ برنامه‌ها باز کنید و دوباره تلاش کنید.";
+"PP cannot create update files in the installation folder. Check write access and free space, then try again." = "PP نمی‌تواند فایل‌های به‌روزرسانی را در پوشهٔ نصب ایجاد کند. دسترسی نوشتن و فضای خالی را بررسی کنید و دوباره تلاش کنید.";
+"Update verification failed. Download the update again." = "تأیید به‌روزرسانی ناموفق بود. به‌روزرسانی را دوباره دانلود کنید.";
+"PP could not replace the installed app. Reopen PP and try again." = "PP نتوانست برنامهٔ نصب‌شده را جایگزین کند. PP را دوباره باز کنید و یک بار دیگر تلاش کنید.";

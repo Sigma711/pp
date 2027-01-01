@@ -23,4 +23,7 @@
 "On-device dictation failed. Try again." = "La dictée sur l’appareil a échoué. Réessayez.";
 "Could not check for updates. Try again later." = "Impossible de rechercher des mises à jour. Réessayez plus tard.";
 "Download failed or could not be verified." = "Le téléchargement a échoué ou n’a pas pu être vérifié.";
-"Could not install the update. Quit PP and update manually." = "Impossible d’installer la mise à jour. Quittez PP et mettez-le à jour manuellement.";
+"PP could not locate the installed app. Open PP from Applications and try again." = "PP n’a pas trouvé l’app installée. Ouvrez PP depuis le dossier Applications, puis réessayez.";
+"PP cannot create update files in the installation folder. Check write access and free space, then try again." = "PP ne peut pas créer les fichiers de mise à jour dans le dossier d’installation. Vérifiez les droits d’écriture et l’espace libre, puis réessayez.";
+"Update verification failed. Download the update again." = "La mise à jour n’a pas pu être vérifiée. Téléchargez-la à nouveau.";
+"PP could not replace the installed app. Reopen PP and try again." = "PP n’a pas pu remplacer l’app installée. Rouvrez PP, puis réessayez.";

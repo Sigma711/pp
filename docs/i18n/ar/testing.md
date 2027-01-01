@@ -19,7 +19,7 @@ open dist/PP.app
 
 ## التحزيم والنشر
 
-بعد `make verify` شغّل `./package.sh`، ثم نفّذ `shasum -a 256 -c SHA256SUMS` داخل `dist/release/`. تفحص عملية التحزيم التوقيع وتختبر أرشيف ZIP الكامل والأرشيف التفاضلي الذي يعيد استخدام النموذج المثبّت. حدّث `CHANGELOG.md` وعاين ملاحظات الإصدار باستخدام `./scripts/release-notes.sh v0.1.2` مع وسم الإصدار الفعلي. شغّل سير النشر يدوياً على `main` وحدد الوسم وأدخل ناتج `git rev-parse HEAD` في `verified_commit` بعد اختبار هذا الالتزام على جهاز Mac بمعالج Apple. ينشر السير الملفات نفسها على GHCR وGitHub Releases.
+بعد `make verify` شغّل `./package.sh`، ثم نفّذ `shasum -a 256 -c SHA256SUMS` داخل `dist/release/`. تفحص عملية التحزيم التوقيع وتختبر أرشيف ZIP الكامل والأرشيف التفاضلي الذي يعيد استخدام النموذج المثبّت. حدّث `CHANGELOG.md` وعاين ملاحظات الإصدار باستخدام `./scripts/release-notes.sh v0.1.3` مع وسم الإصدار الفعلي. شغّل سير النشر يدوياً على `main` وحدد الوسم وأدخل ناتج `git rev-parse HEAD` في `verified_commit` بعد اختبار هذا الالتزام على جهاز Mac بمعالج Apple. ينشر السير الملفات نفسها على GHCR وGitHub Releases.
 
 ## التوقيع باستخدام Developer ID
 

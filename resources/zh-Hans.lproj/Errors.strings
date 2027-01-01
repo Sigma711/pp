@@ -23,4 +23,7 @@
 "On-device dictation failed. Try again." = "本地听写失败，请重试。";
 "Could not check for updates. Try again later." = "无法检查更新，请稍后重试。";
 "Download failed or could not be verified." = "下载失败，或无法验证下载文件。";
-"Could not install the update. Quit PP and update manually." = "无法安装更新，请退出 PP 后手动更新。";
+"PP could not locate the installed app. Open PP from Applications and try again." = "PP 找不到已安装的应用。请从「应用程序」文件夹打开 PP，然后重试。";
+"PP cannot create update files in the installation folder. Check write access and free space, then try again." = "PP 无法在安装文件夹中创建更新文件。请检查写入权限和可用磁盘空间，然后重试。";
+"Update verification failed. Download the update again." = "无法验证更新。请重新下载更新。";
+"PP could not replace the installed app. Reopen PP and try again." = "PP 无法替换已安装的应用。请重新打开 PP 后重试。";

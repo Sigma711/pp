@@ -23,4 +23,7 @@
 "On-device dictation failed. Try again." = "فشل الإملاء على الجهاز. حاول مجددًا.";
 "Could not check for updates. Try again later." = "تعذّر التحقق من وجود تحديثات. حاول لاحقًا.";
 "Download failed or could not be verified." = "تعذّر تنزيل الملف أو التحقق منه.";
-"Could not install the update. Quit PP and update manually." = "تعذّر تثبيت التحديث. أنهِ PP وحدّثه يدويًا.";
+"PP could not locate the installed app. Open PP from Applications and try again." = "لم يعثر PP على التطبيق المثبّت. افتح PP من مجلد «التطبيقات» وحاول مجددًا.";
+"PP cannot create update files in the installation folder. Check write access and free space, then try again." = "يتعذّر على PP إنشاء ملفات التحديث في مجلد التثبيت. تحقّق من صلاحية الكتابة والمساحة المتاحة، ثم حاول مجددًا.";
+"Update verification failed. Download the update again." = "تعذّر التحقّق من التحديث. نزّل التحديث مرة أخرى.";
+"PP could not replace the installed app. Reopen PP and try again." = "تعذّر على PP استبدال التطبيق المثبّت. أعد فتح PP وحاول مجددًا.";

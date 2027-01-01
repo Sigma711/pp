@@ -19,7 +19,7 @@ open dist/PP.app
 
 ## パッケージとリリース
 
-`make verify` の後に `./package.sh` を実行し、`dist/release/` で `shasum -a 256 -c SHA256SUMS` を実行します。パッケージ作成時に署名と、フル ZIP およびインストール済みモデルを再利用する差分 ZIP からのアップデートを検証します。`CHANGELOG.md` を更新し、`./scripts/release-notes.sh v0.1.2` のタグを対象バージョンに置き換えてリリースノートを確認します。`main` から手動でワークフローを起動し、タグと、Apple シリコンの実機で検証した `git rev-parse HEAD` の値を `verified_commit` に指定します。同じファイルが GHCR と GitHub Releases に公開されます。
+`make verify` の後に `./package.sh` を実行し、`dist/release/` で `shasum -a 256 -c SHA256SUMS` を実行します。パッケージ作成時に署名と、フル ZIP およびインストール済みモデルを再利用する差分 ZIP からのアップデートを検証します。`CHANGELOG.md` を更新し、`./scripts/release-notes.sh v0.1.3` のタグを対象バージョンに置き換えてリリースノートを確認します。`main` から手動でワークフローを起動し、タグと、Apple シリコンの実機で検証した `git rev-parse HEAD` の値を `verified_commit` に指定します。同じファイルが GHCR と GitHub Releases に公開されます。
 
 ## Developer ID 署名
 

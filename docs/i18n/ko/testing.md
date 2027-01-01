@@ -19,7 +19,7 @@ open dist/PP.app
 
 ## 패키징 및 릴리스
 
-`make verify`가 통과하면 `./package.sh`를 실행한 뒤 `dist/release/`에서 `shasum -a 256 -c SHA256SUMS`를 실행합니다. 패키징은 서명을 확인하고 전체 ZIP과 설치된 모델을 재사용하는 델타 ZIP의 업데이트를 검사합니다. `CHANGELOG.md`를 갱신하고 `./scripts/release-notes.sh v0.1.2`의 태그를 실제 버전으로 바꿔 릴리스 노트를 미리 봅니다. `main`에서 릴리스 워크플로를 수동 실행합니다. 태그와 Apple Silicon Mac에서 검증한 커밋의 `git rev-parse HEAD` 결과를 `verified_commit`에 입력합니다. 같은 파일이 GHCR과 GitHub Releases에 게시됩니다.
+`make verify`가 통과하면 `./package.sh`를 실행한 뒤 `dist/release/`에서 `shasum -a 256 -c SHA256SUMS`를 실행합니다. 패키징은 서명을 확인하고 전체 ZIP과 설치된 모델을 재사용하는 델타 ZIP의 업데이트를 검사합니다. `CHANGELOG.md`를 갱신하고 `./scripts/release-notes.sh v0.1.3`의 태그를 실제 버전으로 바꿔 릴리스 노트를 미리 봅니다. `main`에서 릴리스 워크플로를 수동 실행합니다. 태그와 Apple Silicon Mac에서 검증한 커밋의 `git rev-parse HEAD` 결과를 `verified_commit`에 입력합니다. 같은 파일이 GHCR과 GitHub Releases에 게시됩니다.
 
 ## Developer ID 서명
 

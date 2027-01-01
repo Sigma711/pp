@@ -2,6 +2,22 @@
 
 [PP](README.md) · [English](../../../CHANGELOG.md)
 
+## 0.1.3
+
+### ✨ Novidades
+
+- Antes de baixar uma atualização, o PP verifica se consegue localizar o aplicativo instalado e gravar arquivos na pasta de instalação.
+
+### 🛠 Melhorias
+
+- Se a atualização falhar, o PP informa se o problema ocorreu ao localizar o aplicativo, preparar a instalação, verificar a atualização ou substituir o aplicativo. A mensagem também sugere o que fazer a seguir.
+
+### 🩹 Correções
+
+- Quando o macOS executa o PP de um local temporário, o PP verifica o modelo de tradução do aplicativo instalado. Se for igual ao da nova versão, o PP pode usar o pacote de atualização menor.
+
+Ao atualizar uma versão com assinatura ad hoc, talvez o macOS peça que você conceda as permissões novamente.
+
 ## 0.1.2
 
 ### ✨ Novidades

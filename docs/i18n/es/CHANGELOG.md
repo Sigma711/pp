@@ -2,6 +2,22 @@
 
 [PP](README.md) · [English](../../../CHANGELOG.md)
 
+## 0.1.3
+
+### ✨ Novedades
+
+- Antes de descargar una actualización, PP comprueba que puede localizar la aplicación instalada y escribir en su carpeta.
+
+### 🛠 Mejoras
+
+- Si falla una actualización, PP te indica si no pudo encontrar la aplicación, preparar la instalación, verificar la actualización o reemplazar la aplicación, y te dice qué puedes hacer.
+
+### 🩹 Correcciones
+
+- Cuando macOS ejecuta PP desde una ubicación temporal, PP comprueba el modelo de traducción de la aplicación instalada. Si coincide con el de la nueva versión, puede usar la actualización más pequeña.
+
+Si actualizas desde una versión con firma ad hoc, macOS puede pedirte que concedas los permisos de nuevo.
+
 ## 0.1.2
 
 ### ✨ Novedades

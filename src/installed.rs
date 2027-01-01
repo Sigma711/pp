@@ -12,7 +12,7 @@ pub fn current_app() -> Option<PathBuf> {
     app_for_executable(&std::env::current_exe().ok()?)
 }
 
-fn app_for_executable(executable: &Path) -> Option<PathBuf> {
+pub(crate) fn app_for_executable(executable: &Path) -> Option<PathBuf> {
     let executable = executable.canonicalize().ok()?;
     let app = bundle_root(&executable)?;
     let mount = Mount::read(&executable)?;

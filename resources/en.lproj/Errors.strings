@@ -23,4 +23,7 @@
 "On-device dictation failed. Try again." = "On-device dictation failed. Try again.";
 "Could not check for updates. Try again later." = "Could not check for updates. Try again later.";
 "Download failed or could not be verified." = "Download failed or could not be verified.";
-"Could not install the update. Quit PP and update manually." = "Could not install the update. Quit PP and update manually.";
+"PP could not locate the installed app. Open PP from Applications and try again." = "PP could not locate the installed app. Open PP from Applications and try again.";
+"PP cannot create update files in the installation folder. Check write access and free space, then try again." = "PP cannot create update files in the installation folder. Check write access and free space, then try again.";
+"Update verification failed. Download the update again." = "Update verification failed. Download the update again.";
+"PP could not replace the installed app. Reopen PP and try again." = "PP could not replace the installed app. Reopen PP and try again.";

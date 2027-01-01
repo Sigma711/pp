@@ -19,7 +19,7 @@ open dist/PP.app
 
 ## Empacotamento e publicação
 
-Após `make verify`, execute `./package.sh`. Em `dist/release/`, execute `shasum -a 256 -c SHA256SUMS`. O empacotamento verifica a assinatura e testa o ZIP completo e o ZIP diferencial, que reutiliza o modelo instalado. Atualize `CHANGELOG.md` e confira as notas com `./scripts/release-notes.sh v0.1.2`, usando a tag da versão. Dispare o fluxo manualmente em `main`, informando a tag e a saída de `git rev-parse HEAD` como `verified_commit` após a verificação em um Mac com chip da Apple. Os mesmos arquivos são publicados no GHCR e no GitHub Releases.
+Após `make verify`, execute `./package.sh`. Em `dist/release/`, execute `shasum -a 256 -c SHA256SUMS`. O empacotamento verifica a assinatura e testa o ZIP completo e o ZIP diferencial, que reutiliza o modelo instalado. Atualize `CHANGELOG.md` e confira as notas com `./scripts/release-notes.sh v0.1.3`, usando a tag da versão. Dispare o fluxo manualmente em `main`, informando a tag e a saída de `git rev-parse HEAD` como `verified_commit` após a verificação em um Mac com chip da Apple. Os mesmos arquivos são publicados no GHCR e no GitHub Releases.
 
 ## Assinatura Developer ID
 

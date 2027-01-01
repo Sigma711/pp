@@ -88,8 +88,7 @@ fn parse_latest_output(output: &[u8], current: &str) -> Result<Option<Release>, 
     match status {
         b"\n404" => Ok(None),
         b"\n200" => release::parse(body, current, || {
-            let exe = std::env::current_exe().ok()?;
-            model_digest(exe.ancestors().nth(3)?)
+            model_digest(&crate::installed::current_app()?)
         }),
         _ => Err(()),
     }

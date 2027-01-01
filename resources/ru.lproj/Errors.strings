@@ -23,4 +23,7 @@
 "On-device dictation failed. Try again." = "Сбой диктовки на устройстве. Повторите попытку.";
 "Could not check for updates. Try again later." = "Не удалось проверить наличие обновлений. Повторите попытку позже.";
 "Download failed or could not be verified." = "Не удалось загрузить или проверить файл.";
-"Could not install the update. Quit PP and update manually." = "Не удалось установить обновление. Завершите работу PP и обновите приложение вручную.";
+"PP could not locate the installed app. Open PP from Applications and try again." = "PP не удалось найти установленное приложение. Откройте PP из папки «Программы» и повторите попытку.";
+"PP cannot create update files in the installation folder. Check write access and free space, then try again." = "PP не может создать файлы обновления в папке установки. Проверьте права на запись и свободное место, затем повторите попытку.";
+"Update verification failed. Download the update again." = "Не удалось проверить обновление. Загрузите его заново.";
+"PP could not replace the installed app. Reopen PP and try again." = "PP не удалось заменить установленное приложение. Снова откройте PP и повторите попытку.";

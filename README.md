@@ -1,6 +1,6 @@
 <img src="assets/PP.png" width="82" alt="PP, a silver tabby">
 
-# PP · v0.1.2
+# PP · v0.1.3
 
 **English** · [简体中文](docs/i18n/zh-Hans/README.md) · [繁體中文](docs/i18n/zh-Hant/README.md) · [Español](docs/i18n/es/README.md) · [Français](docs/i18n/fr/README.md) · [Português](docs/i18n/pt/README.md) · [Deutsch](docs/i18n/de/README.md) · [Русский](docs/i18n/ru/README.md) · [العربية](docs/i18n/ar/README.md) · [فارسی](docs/i18n/fa/README.md) · [Bahasa](docs/i18n/id/README.md) · [日本語](docs/i18n/ja/README.md) · [한국어](docs/i18n/ko/README.md)
 

@@ -22,15 +22,66 @@ const EXTRACTION_PROFILE: &str = r#"(version 1)
 // The kernel closes this pipe when PP exits, after its termination handlers run.
 static RESTART_GATE: Mutex<Option<ChildStdin>> = Mutex::new(None);
 
-#[allow(clippy::result_unit_err)]
-pub fn install(archive: &Path, version: &str, reuse_model: bool) -> Result<(), ()> {
-    let mut gate = RESTART_GATE.lock().map_err(|_| ())?;
-    if gate.is_some() {
-        return Err(());
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum InstallError {
+    Location,
+    Staging,
+    Verification,
+    Replacement,
+}
+
+impl InstallError {
+    pub(super) fn message(&self) -> &'static str {
+        match self {
+            Self::Location => {
+                "PP could not locate the installed app. Open PP from Applications and try again."
+            }
+            Self::Staging => {
+                "PP cannot create update files in the installation folder. Check write access and free space, then try again."
+            }
+            Self::Verification => "Update verification failed. Download the update again.",
+            Self::Replacement => "PP could not replace the installed app. Reopen PP and try again.",
+        }
     }
-    let current = crate::installed::current_app().ok_or(())?;
+}
+
+pub(super) fn target() -> Result<PathBuf, InstallError> {
+    target_for(&std::env::current_exe().map_err(|_| InstallError::Location)?)
+}
+
+fn target_for(executable: &Path) -> Result<PathBuf, InstallError> {
+    let app = crate::installed::app_for_executable(executable).ok_or(InstallError::Location)?;
+    check_destination(&app)?;
+    Ok(app)
+}
+
+fn check_destination(app: &Path) -> Result<(), InstallError> {
+    let parent = app.parent().ok_or(InstallError::Location)?;
+    let path = c_path(parent).map_err(|_| InstallError::Location)?;
+    // Check without creating files during automatic downloads. Staging is authoritative.
+    if unsafe { libc::access(path.as_ptr(), libc::W_OK | libc::X_OK) } != 0 {
+        return Err(InstallError::Staging);
+    }
+    Ok(())
+}
+
+pub(super) fn install(
+    archive: &Path,
+    version: &str,
+    reuse_model: bool,
+) -> Result<(), InstallError> {
+    let mut gate = RESTART_GATE.lock().map_err(|_| InstallError::Replacement)?;
+    if gate.is_some() {
+        return Err(InstallError::Replacement);
+    }
+    let current = target()?;
     let replacement = Replacement::prepare(&current, archive, version, reuse_model)?;
-    *gate = Some(replacement.commit(Restart::open_app(&current)?)?);
+    let restart = Restart::open_app(&current).map_err(|_| InstallError::Replacement)?;
+    *gate = Some(
+        replacement
+            .commit(restart)
+            .map_err(|_| InstallError::Replacement)?,
+    );
     Ok(())
 }
 
@@ -47,32 +98,49 @@ impl<'a> Replacement<'a> {
         archive: &Path,
         version: &str,
         reuse_model: bool,
-    ) -> Result<Self, ()> {
+    ) -> Result<Self, InstallError> {
         if !current.is_absolute()
             || current.extension() != Some(OsStr::new("app"))
             || current.canonicalize().ok().as_deref() != Some(current)
-            || version.is_empty()
-            || version.starts_with('v')
         {
-            return Err(());
+            return Err(InstallError::Location);
         }
-        let original = fs::symlink_metadata(current).map_err(|_| ())?;
-        if !original.is_dir()
+        let original = fs::symlink_metadata(current).map_err(|_| InstallError::Location)?;
+        if !original.is_dir() {
+            return Err(InstallError::Location);
+        }
+        if version.is_empty()
+            || version.starts_with('v')
             || !archive.is_absolute()
             || !fs::symlink_metadata(archive).is_ok_and(|entry| entry.is_file())
         {
-            return Err(());
+            return Err(InstallError::Verification);
         }
-
-        let stage = Staging::create(current.parent().ok_or(())?)?;
+        let stage = Staging::create(current.parent().ok_or(InstallError::Location)?)
+            .map_err(|_| InstallError::Staging)?;
         let payload = stage.path.join("payload");
         DirBuilder::new()
             .mode(0o700)
             .create(&payload)
-            .map_err(|_| ())?;
-        extract(archive, &payload)?;
+            .map_err(|_| InstallError::Staging)?;
+        extract(archive, &payload).map_err(|_| InstallError::Verification)?;
+        let replacement = Self {
+            current,
+            original,
+            stage,
+            payload,
+        };
+        replacement
+            .verify(archive, version, reuse_model)
+            .map_err(|_| InstallError::Verification)?;
+        Ok(replacement)
+    }
+
+    fn verify(&self, archive: &Path, version: &str, reuse_model: bool) -> Result<(), ()> {
+        let current = self.current;
+        let payload = &self.payload;
         let staged_app = payload.join(APP);
-        let entries = fs::read_dir(&payload).map_err(|_| ())?;
+        let entries = fs::read_dir(payload).map_err(|_| ())?;
         for entry in entries {
             if entry.map_err(|_| ())?.file_name() != APP {
                 return Err(());
@@ -101,12 +169,7 @@ impl<'a> Replacement<'a> {
         }
         command_ok(verify.arg(&staged_app))?;
 
-        Ok(Self {
-            current,
-            original,
-            stage,
-            payload,
-        })
+        Ok(())
     }
 
     fn commit(mut self, restart: Restart) -> Result<ChildStdin, ()> {
@@ -417,6 +480,27 @@ mod tests {
     use std::time::{Duration, Instant};
 
     #[test]
+    fn preflight_rejects_missing_targets_and_never_creates_files() {
+        let tmp = Staging::create(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
+        let app = tmp.path.join(APP);
+        let executable = app.join(EXECUTABLE);
+        assert_eq!(target_for(&executable), Err(InstallError::Location));
+        assert_eq!(
+            check_destination(&tmp.path.join("missing/PP.app")),
+            Err(InstallError::Staging)
+        );
+        fs::create_dir_all(executable.parent().unwrap()).unwrap();
+        fs::write(&executable, b"fixture").unwrap();
+        assert_eq!(target_for(&executable), Ok(app.clone()));
+        assert_eq!(fs::read_dir(&tmp.path).unwrap().count(), 1);
+        assert!(matches!(
+            Replacement::prepare(&app, &tmp.path.join("missing.zip"), "1.0.0", false),
+            Err(InstallError::Verification)
+        ));
+        assert_eq!(fs::read_dir(&tmp.path).unwrap().count(), 1);
+    }
+
+    #[test]
     fn bundle_allows_confined_dylib_aliases_and_rejects_external_links() {
         let tmp = Staging::create(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
         let app = tmp.path.join(APP);
@@ -541,7 +625,19 @@ mod tests {
             },
             0
         );
-        let model = std::env::var_os("PP_TEST_UPDATE_MODEL");
+        // Resolve a real read-only view when available. Only copy its model into
+        // the disposable fixture; never pass the live installation to prepare.
+        let model = if let Some(exe) = std::env::var_os("PP_TEST_TRANSLOCATED_EXE") {
+            let exe = PathBuf::from(exe);
+            let view = exe.ancestors().nth(3).unwrap();
+            assert_eq!(check_destination(view), Err(InstallError::Staging));
+            let installed = target_for(&exe).unwrap();
+            assert_ne!(installed, view);
+            assert_eq!(installed, Path::new("/Applications/PP.app"));
+            Some(installed.join(super::super::MODEL).into_os_string())
+        } else {
+            std::env::var_os("PP_TEST_UPDATE_MODEL")
+        };
         if let Some(path) = &model {
             let destination = current.join(super::super::MODEL);
             fs::create_dir_all(destination.parent().unwrap()).unwrap();

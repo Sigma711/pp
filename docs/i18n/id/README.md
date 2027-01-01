@@ -12,7 +12,7 @@ Terjemahkan teks atau diktekan tulisan di aplikasi yang sedang Anda pakai. PP ad
 2. Buka berkas dan seret **PP** ke folder **Aplikasi**. Keluarkan citra disk di Finder.
 3. Buka PP dari **Aplikasi**. Ikon kucing akan muncul di bar menu.
 
-Jika macOS memblokir aplikasi, periksa asal unduhan dan baca [panduan Apple](https://support.apple.com/102445) sebelum memberi izin.
+PP didistribusikan dengan sertifikat bertanda tangan sendiri yang tidak dipercaya Apple. Apple belum menotarisasi aplikasi ini. Jika macOS memblokir aplikasi, periksa asal unduhan dan baca [panduan Apple](https://support.apple.com/102445) sebelum memberi izin.
 
 ## Menerjemahkan
 

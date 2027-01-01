@@ -154,18 +154,11 @@ impl<'a> Replacement<'a> {
         preserve_quarantine(&staged_app, archive, current)?;
         let mut verify = Command::new("/usr/bin/codesign");
         verify.env_clear().args(["--verify", "--deep", "--strict"]);
-        // Once signed, never accept an ad hoc build or another team's app.
-        if let Some(team) = option_env!("PP_APPLE_TEAM_ID").filter(|team| !team.is_empty()) {
-            if team.len() != 10
-                || !team
-                    .bytes()
-                    .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
-            {
-                return Err(());
-            }
-            verify.arg("--test-requirement").arg(format!(
-                r#"identifier "{BUNDLE_ID}" and anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "{team}""#
-            ));
+        if let Some(requirement) = signature_requirement(
+            option_env!("PP_APPLE_TEAM_ID"),
+            option_env!("PP_SELF_SIGNED_SHA1"),
+        )? {
+            verify.arg("--test-requirement").arg(requirement);
         }
         command_ok(verify.arg(&staged_app))?;
 
@@ -192,6 +185,41 @@ impl<'a> Replacement<'a> {
             // Retain the recovery copy only if even the rollback failed.
             self.stage.keep = !swap(&parent, &name, &payload);
         })
+    }
+}
+
+fn signature_requirement(
+    team: Option<&str>,
+    self_signed_sha1: Option<&str>,
+) -> Result<Option<String>, ()> {
+    // codesign treats a requirement starting with '=' as inline text.
+    match (team.filter(|team| !team.is_empty()), self_signed_sha1) {
+        (Some(team), None) => {
+            if team.len() != 10
+                || !team
+                    .bytes()
+                    .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
+            {
+                return Err(());
+            }
+            Ok(Some(format!(
+                r#"=identifier "{BUNDLE_ID}" and anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "{team}""#
+            )))
+        }
+        (None, Some(sha1)) => {
+            if sha1.len() != 40
+                || !sha1
+                    .bytes()
+                    .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_lowercase())
+            {
+                return Err(());
+            }
+            Ok(Some(format!(
+                r#"=identifier "{BUNDLE_ID}" and certificate leaf = H"{sha1}""#
+            )))
+        }
+        (None, None) => Ok(None),
+        (Some(_), Some(_)) => Err(()),
     }
 }
 
@@ -478,6 +506,53 @@ mod tests {
     use super::*;
     use std::os::unix::fs::symlink;
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn self_signed_updates_require_the_pinned_leaf_and_bundle_identifier() {
+        assert_eq!(
+            signature_requirement(None, Some("0123456789ABCDEF0123456789ABCDEF01234567"))
+                .unwrap()
+                .as_deref(),
+            Some(
+                r#"=identifier "local.lilt.mac" and certificate leaf = H"0123456789ABCDEF0123456789ABCDEF01234567""#,
+            )
+        );
+    }
+
+    #[test]
+    fn signature_requirements_reject_invalid_or_conflicting_configuration() {
+        for sha1 in [
+            "",
+            "0123456789ABCDEF",
+            "0123456789ABCDEF0123456789ABCDEF012345678",
+            "0123456789ABCDEF0123456789ABCDEF0123456a",
+            "0123456789ABCDEF0123456789ABCDEF0123456G",
+        ] {
+            assert_eq!(signature_requirement(None, Some(sha1)), Err(()));
+        }
+        assert_eq!(signature_requirement(Some("ABCD12345?"), None), Err(()));
+        assert_eq!(
+            signature_requirement(
+                Some("ABCD123456"),
+                Some("0123456789ABCDEF0123456789ABCDEF01234567"),
+            ),
+            Err(())
+        );
+    }
+
+    #[test]
+    fn developer_id_updates_require_the_apple_anchor_and_configured_team() {
+        assert_eq!(
+            signature_requirement(Some("ABCD123456"), None)
+                .unwrap()
+                .as_deref(),
+            Some(
+                r#"=identifier "local.lilt.mac" and anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "ABCD123456""#,
+            )
+        );
+        assert_eq!(signature_requirement(None, None), Ok(None));
+        assert_eq!(signature_requirement(Some(""), None), Ok(None));
+    }
 
     #[test]
     fn preflight_rejects_missing_targets_and_never_creates_files() {

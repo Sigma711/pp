@@ -21,11 +21,15 @@ open dist/PP.app
 
 Führe nach `make verify` zuerst `./package.sh` und dann in `dist/release/` den Befehl `shasum -a 256 -c SHA256SUMS` aus. Die Paketierung prüft die Signatur und testet Updates über das vollständige ZIP sowie das Delta-ZIP, das das vorhandene Modell weiterverwendet. Aktualisiere `CHANGELOG.md` und kontrolliere die Release-Notizen mit `./scripts/release-notes.sh v0.1.3` und dem tatsächlichen Tag. Starte den Workflow manuell auf `main`. Trage den Tag und den auf einem Mac mit Apple-Chip geprüften Stand aus `git rev-parse HEAD` als `verified_commit` ein. Der Workflow veröffentlicht dieselben Dateien in GHCR und GitHub Releases.
 
+## Veröffentlichung mit selbstsigniertem Zertifikat
+
+Der Veröffentlichungsworkflow benötigt eine vollständig eingerichtete Signaturmethode. Trage für ein selbstsigniertes Zertifikat den 40-stelligen SHA-1-Fingerabdruck in die öffentliche Actions-Variable `PP_SELF_SIGNED_SHA1` ein. Hinterlege die passwortgeschützte, Base64-kodierte PKCS#12-Identität im Actions-Secret `PP_SELF_SIGNED_P12_BASE64` und ihr Passwort in `PP_SELF_SIGNED_P12_PASSWORD`. Lass die Developer-ID-Einstellungen leer. Fehlende Angaben oder ein abweichender Fingerabdruck brechen die Veröffentlichung ab.
+
+Für einen lokalen Build kannst du `PP_SELF_SIGNED_SHA1` setzen und die passende Identität aus dem Anmeldeschlüsselbund verwenden. Verwende in weiteren Versionen dasselbe Zertifikat und die Bundle-ID `local.lilt.mac`. Prüfe, ob die App ein Update mit demselben Zertifikat annimmt und eines mit einem anderen ablehnt. Apple vertraut dem Zertifikat nicht und hat die App nicht notarisiert. Prüfe beim Umstieg von einem Ad-hoc-Build, ob macOS erneut Berechtigungen anfordert.
+
 ## Developer-ID-Signatur
 
 Lege in Actions die Variable `PP_APPLE_TEAM_ID` und die Secrets `PP_DEVELOPER_ID_P12_BASE64` und `PP_DEVELOPER_ID_P12_PASSWORD` an. Der Workflow importiert die Developer-ID-Application-Identität in einen temporären Schlüsselbund auf einem von GitHub gehosteten Runner. Behalte beim Zertifikatswechsel die Team-ID bei. Fehlende Zugangsdaten führen zum Abbruch. Lokale Builds sind standardmäßig ad hoc signiert. Mit `PP_CODESIGN_IDENTITY` und `PP_APPLE_TEAM_ID` kannst du eine vorhandene Identität verwenden. Beim ersten Update von einem Ad-hoc-Build kann macOS erneut nach Berechtigungen fragen.
-
-Sind alle drei Felder leer, wird die Version ad hoc signiert. Eine unvollständige Konfiguration stoppt die Veröffentlichung.
 
 ## Manuelle Prüfung
 

@@ -12,7 +12,7 @@ Mit PP übersetzt du Text und diktierst in der App, in der du gerade arbeitest. 
 2. Öffne sie, ziehe **PP** in **Programme** und wirf das Image im Finder aus.
 3. Öffne **PP** aus **Programme**. In der Menüleiste erscheint eine Katze.
 
-Falls macOS die App blockiert, prüfe die Downloadquelle und folge der [Apple-Anleitung zum Öffnen von Apps](https://support.apple.com/102445).
+PP wird mit einem selbstsignierten Zertifikat ausgeliefert, dem Apple nicht vertraut. Apple hat die App nicht notarisiert. Falls macOS die App blockiert, prüfe die Downloadquelle und folge der [Apple-Anleitung zum Öffnen von Apps](https://support.apple.com/102445).
 
 ## Übersetzen
 

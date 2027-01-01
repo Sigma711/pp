@@ -11,6 +11,7 @@
 ### 🛠 Mejoras
 
 - Si falla una actualización, PP te indica si no pudo encontrar la aplicación, preparar la instalación, verificar la actualización o reemplazar la aplicación, y te dice qué puedes hacer.
+- PP ahora se distribuye con un certificado autofirmado fijo. Al actualizar una copia con esta firma, PP comprueba que la actualización use el mismo certificado.
 
 ### 🩹 Correcciones
 

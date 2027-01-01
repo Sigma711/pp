@@ -11,6 +11,7 @@
 ### 🛠 Improvements
 
 - Update errors now tell you whether PP couldn’t find the app, prepare the installation, verify the update, or replace the app, and what to try next.
+- PP now ships with a fixed self-signed certificate. When updating a self-signed copy, PP checks that the update uses the same certificate.
 
 ### 🩹 Bug fixes
 

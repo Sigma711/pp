@@ -4,7 +4,15 @@ cd "$(dirname "$0")"
 identity=${PP_CODESIGN_IDENTITY:-}
 team=${PP_APPLE_TEAM_ID:-}
 keychain=${PP_CODESIGN_KEYCHAIN:-}
-if [[ -n "$identity$team$keychain" ]]; then
+fingerprint=${PP_SELF_SIGNED_SHA1:-}
+if [[ -n "$fingerprint" ]]; then
+  if [[ ! "$fingerprint" =~ ^[A-F0-9]{40}$ || -n "$team" ||
+        ( -n "$identity" && "$identity" != "$fingerprint" ) ]]; then
+    echo "Self-signing requires one matching certificate fingerprint and no Apple team." >&2
+    exit 1
+  fi
+  identity=$fingerprint
+elif [[ -n "$identity$team$keychain" ]]; then
   if [[ -z "$identity" || "$identity" == - || ! "$team" =~ ^[A-Z0-9]{10}$ ]]; then
     echo "Developer ID signing requires PP_CODESIGN_IDENTITY and a valid PP_APPLE_TEAM_ID." >&2
     exit 1
@@ -39,21 +47,27 @@ target=aarch64-apple-darwin
 cargo build --release --locked --offline --bin pp --target "$target" --target-dir "$tmp/rust"
 install -m 755 "$tmp/rust/$target/release/pp" "$app/Contents/MacOS/PP"
 if [[ -n "$identity" ]]; then
-  signing=(--sign "$identity" --force --timestamp --options runtime)
+  signing=(--sign "$identity" --force)
   if [[ -n "$keychain" ]]; then
     signing+=(--keychain "$keychain")
   fi
-  certificate="anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = \"$team\""
+  if [[ -n "$fingerprint" ]]; then
+    signing+=(--timestamp=none)
+    certificate="certificate leaf = H\"$fingerprint\""
+  else
+    signing+=(--timestamp --options runtime)
+    certificate="anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = \"$team\""
+  fi
   # The engine directory contains a command-line executable and its dylibs.
   test -x "$res/Engine/bin/llama-completion"
   for binary in "$res/Engine/bin/"*; do
     if [[ -f "$binary" && ! -L "$binary" ]]; then
       codesign "${signing[@]}" "$binary"
-      codesign --verify --strict --test-requirement "$certificate" "$binary"
+      codesign --verify --strict --test-requirement "=$certificate" "$binary"
     fi
   done
   codesign "${signing[@]}" --identifier local.lilt.mac "$app"
-  codesign --verify --strict --test-requirement "identifier \"local.lilt.mac\" and $certificate" "$app"
+  codesign --verify --strict --test-requirement "=identifier \"local.lilt.mac\" and $certificate" "$app"
 else
   codesign --sign - --identifier local.lilt.mac "$app"
 fi

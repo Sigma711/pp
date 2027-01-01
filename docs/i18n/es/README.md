@@ -12,7 +12,7 @@ Traduce texto y dicta donde ya estás escribiendo. PP vive en la barra de menús
 2. Ábrelo y arrastra **PP** a **Aplicaciones**. Después expulsa la imagen de disco en el Finder.
 3. Abre PP desde **Aplicaciones**. Verás un gato en la barra de menús.
 
-Si macOS bloquea la apertura, sigue [la guía de Apple](https://support.apple.com/102445) y comprueba el origen de la descarga antes de autorizarla.
+PP se distribuye con un certificado autofirmado que Apple no considera de confianza. Apple no ha notarizado la aplicación. Si macOS bloquea la apertura, sigue [la guía de Apple](https://support.apple.com/102445) y comprueba el origen de la descarga antes de autorizarla.
 
 ## Traducción
 

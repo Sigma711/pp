@@ -12,7 +12,7 @@ PP 是一款 Mac 選單列翻譯及聽寫工具，翻譯與語音辨識皆在 Ma
 2. 打開磁碟映像檔，將 **PP** 拖到 **應用程式**，接著在 Finder 退出磁碟映像。
 3. 從 **應用程式** 打開 PP，在選單列找到貓咪圖示。
 
-如果 macOS 阻擋 App 開啟，請參閱 [Apple 的開啟 App 指南](https://support.apple.com/zh-tw/102445)，確認來源後再允許開啟。
+PP 的發行版使用自簽憑證，Apple 不信任這張憑證，也未對 App 進行公證。如果 macOS 阻擋 App 開啟，請參閱 [Apple 的開啟 App 指南](https://support.apple.com/zh-tw/102445)，確認來源後再允許開啟。
 
 ## 翻譯文字
 

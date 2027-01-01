@@ -21,11 +21,15 @@ open dist/PP.app
 
 `make verify` 通过后，运行 `./package.sh`。在 `dist/release/` 中校验 `shasum -a 256 -c SHA256SUMS`。打包会校验签名并测试完整 ZIP 和复用本地模型的增量 ZIP。更新 `CHANGELOG.md`，用 `./scripts/release-notes.sh v0.1.3` 预览发布说明，替换为实际版本。在 `main` 手动运行发布工作流，填入实际标签和经 Apple 芯片真机验证的 `git rev-parse HEAD`（`verified_commit`）。工作流用该提交重新构建，并将相同文件发布到 GHCR 和 GitHub Releases。
 
+## 自签名发布
+
+发布流程要求完整配置一种签名方式。使用自签名时，把固定证书的 40 位 SHA-1 指纹填入公开的仓库 Actions 变量 `PP_SELF_SIGNED_SHA1`。将经 Base64 编码、受密码保护的 PKCS#12 签名身份及其密码分别存为 Actions Secret `PP_SELF_SIGNED_P12_BASE64` 和 `PP_SELF_SIGNED_P12_PASSWORD`。将 Developer ID 相关设置留空。配置缺失或指纹不匹配会中止发布。
+
+本机可设置 `PP_SELF_SIGNED_SHA1`，使用登录钥匙串中匹配的签名身份。后续发布沿用同一张证书和包标识符 `local.lilt.mac`。验证应用内更新接受同一张证书，拒绝不同的证书。Apple 不信任自签名证书，也未公证应用。从临时签名版本首次升级时，检查 macOS 是否要求重新授权。
+
 ## Developer ID 签名
 
 发布仓库设置 Actions 变量 `PP_APPLE_TEAM_ID`，并配置 `PP_DEVELOPER_ID_P12_BASE64` 和 `PP_DEVELOPER_ID_P12_PASSWORD` 两个 Secret。工作流会在 GitHub 托管运行器的临时钥匙串中导入 Developer ID Application 签名证书。轮换证书时保留团队 ID，凭据缺失会中止发布。本地默认使用临时签名。有现成签名身份时，可设置 `PP_CODESIGN_IDENTITY` 和 `PP_APPLE_TEAM_ID`。从临时签名版本首次升级时，macOS 可能要求重新授权。
-
-三项都未配置时，发布流程采用临时签名。只配置部分参数时，流程会中止。
 
 ## 手动验收
 

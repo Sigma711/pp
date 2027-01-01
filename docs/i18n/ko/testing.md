@@ -21,11 +21,15 @@ open dist/PP.app
 
 `make verify`가 통과하면 `./package.sh`를 실행한 뒤 `dist/release/`에서 `shasum -a 256 -c SHA256SUMS`를 실행합니다. 패키징은 서명을 확인하고 전체 ZIP과 설치된 모델을 재사용하는 델타 ZIP의 업데이트를 검사합니다. `CHANGELOG.md`를 갱신하고 `./scripts/release-notes.sh v0.1.3`의 태그를 실제 버전으로 바꿔 릴리스 노트를 미리 봅니다. `main`에서 릴리스 워크플로를 수동 실행합니다. 태그와 Apple Silicon Mac에서 검증한 커밋의 `git rev-parse HEAD` 결과를 `verified_commit`에 입력합니다. 같은 파일이 GHCR과 GitHub Releases에 게시됩니다.
 
+## 자체 서명 인증서로 배포
+
+릴리스 워크플로에는 한 가지 서명 방식을 빠짐없이 설정해야 합니다. 자체 서명 인증서를 쓰려면 40자리 SHA-1 지문을 저장소의 공개 Actions 변수 `PP_SELF_SIGNED_SHA1`에 지정합니다. 암호로 보호한 PKCS#12 서명 ID를 Base64로 인코딩해 Actions 시크릿 `PP_SELF_SIGNED_P12_BASE64`에, 그 암호를 `PP_SELF_SIGNED_P12_PASSWORD`에 저장합니다. Developer ID 설정은 비워 둡니다. 설정이 빠졌거나 지문이 다르면 배포가 중단됩니다.
+
+로컬 빌드에서는 `PP_SELF_SIGNED_SHA1`을 설정하고 로그인 키체인에서 일치하는 서명 ID를 사용할 수 있습니다. 이후 릴리스에도 같은 인증서와 번들 ID `local.lilt.mac`을 사용합니다. 앱 내 업데이트가 같은 인증서를 허용하고 다른 인증서를 거부하는지 확인합니다. Apple은 이 인증서를 신뢰하지 않으며 앱은 Apple의 공증을 받지 않았습니다. 임시 서명 버전에서 업데이트할 때 macOS가 권한을 다시 요청하는지 확인하세요.
+
 ## Developer ID 서명
 
 Actions 변수 `PP_APPLE_TEAM_ID`와 시크릿 `PP_DEVELOPER_ID_P12_BASE64`, `PP_DEVELOPER_ID_P12_PASSWORD`를 설정합니다. 워크플로는 GitHub 호스팅 러너의 임시 키체인으로 Developer ID Application 서명 ID를 가져옵니다. 인증서를 갱신할 때 팀 ID를 유지합니다. 자격 증명이 빠지면 릴리스가 중단됩니다. 로컬 빌드는 기본으로 임시 서명을 사용합니다. 기존 서명 ID를 사용하려면 `PP_CODESIGN_IDENTITY`와 `PP_APPLE_TEAM_ID`를 지정합니다. 임시 서명 빌드에서 처음 업데이트할 때 macOS가 권한을 다시 요청할 수 있습니다.
-
-세 항목이 모두 비어 있으면 임시 서명으로 배포합니다. 일부만 설정하면 배포가 중단됩니다.
 
 ## 수동 검증
 

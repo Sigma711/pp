@@ -12,7 +12,7 @@ Traduza textos e dite no aplicativo que você já está usando. O PP fica na bar
 2. Abra o arquivo e arraste **PP** para **Aplicativos**. Ejete a imagem de disco pelo Finder.
 3. Abra o PP em **Aplicativos**. Um gato aparece na barra de menus.
 
-Se o macOS bloquear a abertura, confira a origem do arquivo e consulte [o guia da Apple](https://support.apple.com/102445) antes de autorizar.
+O PP é distribuído com um certificado autoassinado em que a Apple não confia. A Apple não notarizou o aplicativo. Se o macOS bloquear a abertura, confira a origem do arquivo e consulte [o guia da Apple](https://support.apple.com/102445) antes de autorizar.
 
 ## Tradução
 

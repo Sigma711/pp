@@ -11,6 +11,7 @@
 ### 🛠 Melhorias
 
 - Se a atualização falhar, o PP informa se o problema ocorreu ao localizar o aplicativo, preparar a instalação, verificar a atualização ou substituir o aplicativo. A mensagem também sugere o que fazer a seguir.
+- O PP agora é distribuído com um certificado autoassinado fixo. Ao atualizar uma cópia autoassinada, o PP verifica se a atualização usa o mesmo certificado.
 
 ### 🩹 Correções
 

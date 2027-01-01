@@ -11,6 +11,7 @@
 ### 🛠 Penyempurnaan
 
 - Jika pembaruan gagal, PP menjelaskan apakah masalah terjadi saat mencari aplikasi, menyiapkan pemasangan, memverifikasi pembaruan, atau mengganti aplikasi. Pesan itu juga memberi tahu apa yang bisa Anda coba selanjutnya.
+- PP kini didistribusikan dengan sertifikat bertanda tangan sendiri yang tetap. Saat memperbarui salinan dengan tanda tangan ini, PP memeriksa bahwa pembaruan memakai sertifikat yang sama.
 
 ### 🩹 Perbaikan bug
 

@@ -21,11 +21,15 @@ open dist/PP.app
 
 Setelah `make verify`, jalankan `./package.sh`, lalu jalankan `shasum -a 256 -c SHA256SUMS` dari `dist/release/`. Pengemasan memverifikasi tanda tangan dan menguji pembaruan lewat ZIP penuh serta ZIP delta yang memakai model yang sudah terpasang. Perbarui `CHANGELOG.md` dan tinjau catatan dengan `./scripts/release-notes.sh v0.1.3`, menggunakan tag rilis yang sebenarnya. Jalankan alur rilis secara manual di `main`. Masukkan tag dan hasil `git rev-parse HEAD` sebagai `verified_commit` setelah commit tersebut diperiksa di Mac dengan chip Apple. File yang sama diterbitkan ke GHCR dan GitHub Releases.
 
+## Rilis dengan sertifikat bertanda tangan sendiri
+
+Alur rilis memerlukan satu metode penandatanganan dengan konfigurasi lengkap. Untuk sertifikat bertanda tangan sendiri, simpan sidik jari SHA-1 berisi 40 karakter di variabel Actions publik `PP_SELF_SIGNED_SHA1`. Simpan identitas PKCS#12 yang dilindungi kata sandi dan dikodekan dalam Base64 di secret Actions `PP_SELF_SIGNED_P12_BASE64`, serta kata sandinya di `PP_SELF_SIGNED_P12_PASSWORD`. Kosongkan pengaturan Developer ID. Rilis berhenti jika ada pengaturan yang kosong atau sidik jari tidak cocok.
+
+Untuk build lokal, atur `PP_SELF_SIGNED_SHA1` dan gunakan identitas yang cocok dari keychain login. Pertahankan sertifikat dan ID bundel `local.lilt.mac` pada rilis berikutnya. Uji bahwa aplikasi menerima pembaruan dengan sertifikat yang sama dan menolak sertifikat lain. Apple tidak memercayai sertifikat ini dan belum menotarisasi aplikasi. Saat memperbarui versi bertanda tangan ad hoc, periksa apakah macOS meminta izin lagi.
+
 ## Penandatanganan Developer ID
 
 Atur variabel Actions `PP_APPLE_TEAM_ID` dan secret `PP_DEVELOPER_ID_P12_BASE64` serta `PP_DEVELOPER_ID_P12_PASSWORD`. Alur mengimpor identitas Developer ID Application ke keychain sementara di runner yang dihosting GitHub. Pertahankan ID tim saat memperbarui sertifikat. Rilis berhenti jika kredensial belum lengkap. Build lokal menggunakan tanda tangan ad hoc secara default. Untuk memakai identitas yang sudah terpasang, atur `PP_CODESIGN_IDENTITY` dan `PP_APPLE_TEAM_ID`. Pada peningkatan pertama dari build ad hoc, macOS dapat meminta izin kembali.
-
-Jika ketiga nilai kosong, rilis menggunakan tanda tangan ad hoc. Konfigurasi sebagian menghentikan rilis.
 
 ## Verifikasi manual
 

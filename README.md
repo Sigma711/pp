@@ -23,7 +23,7 @@ Check **Apple menu → About This Mac**. You need an Apple M-series chip and mac
 2. **Open the DMG** in Downloads. Drag **PP** onto the **Applications** folder in the same window. Eject the PP disk in Finder.
 3. **Open Applications → PP**. Look for a small cat at the top of your screen, near the clock. No main window opens.
 
-If macOS blocks it, see [Apple’s guide to opening apps](https://support.apple.com/en-us/102445). Only approve software you trust. You do not need to disable system protections.
+PP releases use a self-signed certificate that Apple doesn’t trust, and Apple hasn’t notarized the app. If macOS blocks it, see [Apple’s guide to opening apps](https://support.apple.com/en-us/102445). Only approve software you trust. You do not need to disable system protections.
 
 ## Try your first translation
 

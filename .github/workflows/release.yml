@@ -39,57 +39,78 @@ jobs:
           git switch --detach "$VERIFIED_COMMIT"
           test "$TAG" = "v$(plutil -extract CFBundleShortVersionString raw Info.plist)"
           ./scripts/release-notes.sh "$TAG" > "$RUNNER_TEMP/notes.md"
-      - name: Prepare Developer ID signing
+      - name: Prepare release signing
         id: signing
         env:
           PP_APPLE_TEAM_ID: ${{ vars.PP_APPLE_TEAM_ID }}
           PP_DEVELOPER_ID_P12_BASE64: ${{ secrets.PP_DEVELOPER_ID_P12_BASE64 }}
           PP_DEVELOPER_ID_P12_PASSWORD: ${{ secrets.PP_DEVELOPER_ID_P12_PASSWORD }}
+          PP_SELF_SIGNED_SHA1: ${{ vars.PP_SELF_SIGNED_SHA1 }}
+          PP_SELF_SIGNED_P12_BASE64: ${{ secrets.PP_SELF_SIGNED_P12_BASE64 }}
+          PP_SELF_SIGNED_P12_PASSWORD: ${{ secrets.PP_SELF_SIGNED_P12_PASSWORD }}
           HOSTING: ${{ runner.environment }}
         run: |
           set -euo pipefail
-          if [[ -z "$PP_APPLE_TEAM_ID$PP_DEVELOPER_ID_P12_BASE64$PP_DEVELOPER_ID_P12_PASSWORD" ]]; then
-            echo "::notice::No Developer ID signing is configured. This build uses an ad-hoc signature."
-            exit 0
-          fi
-          if [[ ! "$PP_APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ||
-                -z "$PP_DEVELOPER_ID_P12_BASE64" || -z "$PP_DEVELOPER_ID_P12_PASSWORD" ]]; then
-            echo "::error::Developer ID signing requires PP_APPLE_TEAM_ID and both certificate secrets."
-            exit 1
-          fi
           if [[ "$HOSTING" != github-hosted ]]; then
-            echo "::error::Developer ID signing requires a GitHub-hosted runner."
+            echo "::error::Release signing requires a GitHub-hosted runner."
             exit 1
+          fi
+          if [[ -n "$PP_SELF_SIGNED_SHA1$PP_SELF_SIGNED_P12_BASE64$PP_SELF_SIGNED_P12_PASSWORD" ]]; then
+            if [[ ! "$PP_SELF_SIGNED_SHA1" =~ ^[A-F0-9]{40}$ ||
+                  -z "$PP_SELF_SIGNED_P12_BASE64" || -z "$PP_SELF_SIGNED_P12_PASSWORD" ||
+                  -n "$PP_APPLE_TEAM_ID$PP_DEVELOPER_ID_P12_BASE64$PP_DEVELOPER_ID_P12_PASSWORD" ]]; then
+              echo "::error::Configure exactly one complete signing identity."
+              exit 1
+            fi
+            bundle=$PP_SELF_SIGNED_P12_BASE64
+            password=$PP_SELF_SIGNED_P12_PASSWORD
+          else
+            if [[ ! "$PP_APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ||
+                  -z "$PP_DEVELOPER_ID_P12_BASE64" || -z "$PP_DEVELOPER_ID_P12_PASSWORD" ]]; then
+              echo "::error::Release signing credentials are missing or incomplete."
+              exit 1
+            fi
+            bundle=$PP_DEVELOPER_ID_P12_BASE64
+            password=$PP_DEVELOPER_ID_P12_PASSWORD
           fi
           umask 077
           signing_dir=$(mktemp -d "$RUNNER_TEMP/pp-signing.XXXXXXXX")
           keychain="$signing_dir/codesign.keychain-db"
-          certificate="$signing_dir/developer-id.p12"
+          certificate="$signing_dir/identity.p12"
           trap 'rm -f "$certificate"' EXIT
           printf 'directory=%s\nkeychain=%s\n' "$signing_dir" "$keychain" >> "$GITHUB_OUTPUT"
-          printf '%s' "$PP_DEVELOPER_ID_P12_BASE64" | /usr/bin/base64 -D > "$certificate"
+          printf '%s' "$bundle" | /usr/bin/base64 -D > "$certificate"
           keychain_password=$(/usr/bin/openssl rand -hex 32)
           /usr/bin/security create-keychain -p "$keychain_password" "$keychain"
           /usr/bin/security set-keychain-settings -lut 3600 "$keychain"
           /usr/bin/security unlock-keychain -p "$keychain_password" "$keychain"
           /usr/bin/security import "$certificate" -k "$keychain" -f pkcs12 \
-            -P "$PP_DEVELOPER_ID_P12_PASSWORD" -T /usr/bin/codesign
+            -P "$password" -T /usr/bin/codesign
           /usr/bin/security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" >/dev/null
-          identity=$(/usr/bin/security find-identity -v -p codesigning "$keychain" |
-            /usr/bin/awk -v team="$PP_APPLE_TEAM_ID" '
-              /"Developer ID Application: / && $0 ~ ("\\(" team "\\)\"[[:space:]]*$") { print $2 }
-            ')
-          if [[ ! "$identity" =~ ^[A-Fa-f0-9]{40}$ ]]; then
-            echo "::error::The keychain must contain exactly one valid Developer ID Application identity for the configured team."
-            exit 1
+          if [[ -n "$PP_SELF_SIGNED_SHA1" ]]; then
+            identity=$PP_SELF_SIGNED_SHA1
+            # A self-signed leaf is deliberately absent from the trusted-only list.
+            /usr/bin/security find-identity -p codesigning "$keychain" |
+              /usr/bin/awk -v id="$identity" '$2 == id { found=1 } END { exit !found }'
+          else
+            identity=$(/usr/bin/security find-identity -v -p codesigning "$keychain" |
+              /usr/bin/awk -v team="$PP_APPLE_TEAM_ID" '
+                /"Developer ID Application: / && $0 ~ ("\\(" team "\\)\"[[:space:]]*$") { print $2 }
+              ')
+            if [[ ! "$identity" =~ ^[A-Fa-f0-9]{40}$ ]]; then
+              echo "::error::The keychain must contain exactly one valid Developer ID Application identity for the configured team."
+              exit 1
+            fi
           fi
           printf 'identity=%s\n' "$identity" >> "$GITHUB_OUTPUT"
       - name: Test and package
         env:
           PP_APPLE_TEAM_ID: ${{ vars.PP_APPLE_TEAM_ID }}
+          PP_SELF_SIGNED_SHA1: ${{ vars.PP_SELF_SIGNED_SHA1 }}
           PP_CODESIGN_IDENTITY: ${{ steps.signing.outputs.identity }}
           PP_CODESIGN_KEYCHAIN: ${{ steps.signing.outputs.keychain }}
         run: |
+          if [[ -z "$PP_SELF_SIGNED_SHA1" ]]; then unset PP_SELF_SIGNED_SHA1; fi
           rustup update stable --no-self-update
           rustup default stable
           rustup component add rustfmt clippy

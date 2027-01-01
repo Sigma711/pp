@@ -11,6 +11,7 @@
 ### 🛠 Améliorations
 
 - Si la mise à jour échoue, PP indique s’il n’a pas pu trouver l’application, préparer l’installation, vérifier la mise à jour ou remplacer l’application. Le message précise aussi la marche à suivre.
+- PP est désormais distribué avec un certificat autosigné fixe. Lors de la mise à jour d’une copie autosignée, PP vérifie que la mise à jour utilise le même certificat.
 
 ### 🩹 Corrections
 

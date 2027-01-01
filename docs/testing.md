@@ -41,11 +41,15 @@ After publication, with registry access, run `oras pull ghcr.io/sigma711/pp:v$(p
 
 For each release, update the guide version and release examples in every language. Add a version heading to [the changelog](../CHANGELOG.md) and its translations and list only that version’s New features, Improvements and Bug fixes. Use an explicit empty entry when a category has no changes. Run `./scripts/release-notes.sh v0.1.3` with the intended tag to preview the exact notes. The [release workflow](../.github/workflows/release.yml) runs manually on main. Run `make verify` on a physical Apple silicon Mac first. Enter the tested commit from `git rev-parse HEAD` as `verified_commit`. The tested commit must match the tag. Only workflow changes may follow it on main. It repeats `make smoke` and packages once. Hosted runners can exceed the 90-second limit per section during long translations. It pushes the files to GHCR, compares the registry manifest with the archive digest and attaches the same files to GitHub Releases.
 
+### Self-signed releases
+
+Configure one signing method for the release workflow. For self-signed releases, set the public repository Actions variable `PP_SELF_SIGNED_SHA1` to the fixed certificate’s 40-character SHA-1 fingerprint. Set the Actions secrets `PP_SELF_SIGNED_P12_BASE64` and `PP_SELF_SIGNED_P12_PASSWORD` to the Base64-encoded password-protected PKCS#12 identity and its password. Leave the Developer ID signing settings empty. The workflow imports the identity into a temporary keychain. Missing signing settings or a fingerprint mismatch stop the release.
+
+For a local signed build, set `PP_SELF_SIGNED_SHA1` and use the matching identity from your login keychain. Keep the same certificate and bundle identifier `local.lilt.mac` across releases. Test that in-app updates from a self-signed build accept the same certificate and reject a different one. Apple doesn’t trust the self-signed certificate and hasn’t notarized the app. When migrating from an ad hoc build, check whether macOS asks you to grant permissions again.
+
 ### Developer ID signing
 
 Set the repository Actions variable `PP_APPLE_TEAM_ID` to the 10-character Apple Developer Team ID. Add the Actions secrets `PP_DEVELOPER_ID_P12_BASE64` and `PP_DEVELOPER_ID_P12_PASSWORD` with the Base64-encoded password-protected Developer ID Application identity and its password. Include the certificate chain in the export. The release workflow imports the identity into a temporary keychain on a GitHub-hosted runner and deletes the keychain after packaging. Keep the Team ID configured when rotating certificates so missing or invalid credentials stop the release.
-
-When all three signing settings are absent, the release uses an ad hoc signature. Partial configuration stops the release.
 
 Local development builds are signed ad hoc by default. To test a signed build with an existing identity, set `PP_CODESIGN_IDENTITY` and `PP_APPLE_TEAM_ID` before running `make verify`. You can also set `PP_CODESIGN_KEYCHAIN` to use an existing nondefault keychain. Verify the team, bundle identifier and designated requirement with `codesign -dv --verbose=4 dist/PP.app` and `codesign -dr - dist/PP.app`.
 

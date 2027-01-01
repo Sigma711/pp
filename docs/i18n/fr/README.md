@@ -12,7 +12,7 @@ Traduisez du texte ou dictez dans votre application habituelle. PP se trouve dan
 2. Ouvrez-le et faites glisser **PP** dans **Applications**. Éjectez ensuite l’image disque dans le Finder.
 3. Ouvrez PP depuis **Applications**. Vous trouverez un chat dans la barre des menus.
 
-Si macOS bloque l’ouverture, consultez [le guide d’Apple](https://support.apple.com/102445) et vérifiez l’origine de l’application avant de l’autoriser.
+PP est distribué avec un certificat autosigné qu’Apple ne considère pas comme fiable. Apple n’a pas notarisé l’application. Si macOS bloque l’ouverture, consultez [le guide d’Apple](https://support.apple.com/102445) et vérifiez l’origine de l’application avant de l’autoriser.
 
 ## Traduction
 

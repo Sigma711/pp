@@ -11,6 +11,7 @@
 ### 🛠 Verbesserungen
 
 - Wenn ein Update fehlschlägt, meldet PP, ob es die App nicht finden, die Installation nicht vorbereiten, das Update nicht überprüfen oder die App nicht ersetzen konnte. Die Meldung sagt dir auch, was du als Nächstes versuchen kannst.
+- PP wird jetzt mit einem festen selbstsignierten Zertifikat ausgeliefert. Beim Update einer selbstsignierten Kopie prüft PP, ob das Update dasselbe Zertifikat verwendet.
 
 ### 🩹 Fehlerbehebungen
 
